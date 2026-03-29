@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retailer Profile | Nestlé CreditGuard</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --brand-brown: #63513D;
+            --brand-blue: #0085C3;
+            --brand-white: #FFFFFF;
+            --brand-lightgrey: #F2F2F2;
+            --brand-darkgrey: #333333;
+            --status-green: #28A745;
+            --status-amber: #FFBF00;
+            --status-red: #D70C14;
+        }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--brand-white); color: var(--brand-darkgrey); margin: 0; padding: 0; }
+        nav { background: var(--brand-brown); display: flex; justify-content: space-between; padding: 1.2rem 3rem; color: var(--brand-white); align-items: center; }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        
+        .card { background: var(--brand-white); padding: 2rem; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); border: 1px solid var(--brand-lightgrey); }
+        .card-title { font-size: 22px; font-weight: bold; margin-top: 0; margin-bottom: 1.5rem; color: var(--brand-brown); border-bottom: 2px solid var(--brand-lightgrey); padding-bottom: 10px; }
+        
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-box { background: var(--brand-lightgrey); padding: 1.5rem; border-radius: 8px; text-align: center; }
+        .stat-box .val { font-size: 1.3rem; font-weight: bold; color: var(--brand-darkgrey); }
+        .stat-box .lbl { font-size: 12px; color: #64748b; text-transform: uppercase; margin-top: 5px; font-weight: bold; }
+        
+        .risk-banner { padding: 1.5rem; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; font-weight: bold; }
+        .risk-low { background: var(--status-green); color: var(--brand-white); }
+        .risk-medium { background: var(--status-amber); color: var(--brand-darkgrey); }
+        .risk-high { background: var(--status-red); color: var(--brand-white); }
+        .risk-pts { font-size: 2rem; }
+
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 5px; color: #64748b; }
+        input, select { width: 100%; padding: 12px; background: var(--brand-lightgrey); border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; color: var(--brand-darkgrey); font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 16px; }
+        button { background: var(--brand-blue); color: var(--brand-white); border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; min-height: 44px; display:inline-flex; align-items:center; justify-content:center; gap: 6px; font-size: 16px;}
+        button:hover { background: #0073AA; }
+        
+        .btn-secondary { background: transparent; color: var(--brand-brown); border: 1px solid var(--brand-brown); }
+        .btn-secondary:hover { background: var(--brand-lightgrey); }
+        
+        .btn-reject { background: transparent; color: var(--status-red); border: 1px solid var(--status-red); }
+        .btn-reject:hover { background: #FFF0F0; }
+        
+        .history-list { list-style: none; padding: 0; margin: 0; max-height: 250px; overflow-y: auto; color: var(--brand-darkgrey); font-size: 16px; }
+        .history-list li { padding: 12px; border-bottom: 1px solid var(--brand-lightgrey); display: flex; justify-content: space-between; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: var(--brand-lightgrey); border-radius: 8px; overflow: hidden; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #DEDEDE; font-size: 14px; color: var(--brand-darkgrey); }
+        th { background: #EAEAEA; font-weight: bold; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-brand" onclick="window.location.href='dashboard.html'"><i class="ph ph-arrow-left"></i> Back to Dashboard</div>
+    </nav>
+    
+    <div class="container">
+        <!-- Left Column -->
+        <div>
+            <div class="card" style="margin-bottom: 2rem;">
+                <h2 id="storeName" style="margin:0 0 5px 0; color: var(--brand-brown); font-size: 24px; font-weight: bold;">Loading...</h2>
+                <div id="ownerName" style="color: #64748b; margin-bottom: 1.5rem;"></div>
+                
+                <div id="riskBanner" class="risk-banner risk-low">
+                    <div>
+                        <div style="font-size: 0.85rem; text-transform: uppercase;">Current AI Risk Decision</div>
+                        <div id="riskLabel" style="font-size: 1.2rem;">Low Risk</div>
+                    </div>
+                    <div class="risk-pts" id="riskScore">0/100</div>
+                </div>
+
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <div class="val" id="creditLimit">LKR 0</div>
+                        <div class="lbl">Total Credit Limit</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="val" id="outBalance" style="color: #eab308;">LKR 0</div>
+                        <div class="lbl">Outstanding Balance</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">Pending Limit Requests</h3>
+                <div id="requestsArea">
+                    <p>No pending requests.</p>
+                </div>
+                
+                <div style="margin-top: 1.5rem; border-top: 1px solid #f1f5f9; padding-top: 1.5rem;">
+                    <h4>Distributor Action: Create Request</h4>
+                    <form id="requestForm" style="display:flex; gap:10px;">
+                        <input type="number" id="newReqAmount" placeholder="New Total Limit (LKR)" required style="flex:1;">
+                        <button type="submit">Submit Request</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div>
+            <div class="card" style="margin-bottom: 2rem;">
+                <h3 class="card-title">Log New Payment</h3>
+                <form id="paymentForm">
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <div class="form-group" style="flex:1;">
+                            <label>Amount Paid (LKR)</label>
+                            <input type="number" id="payAmount" step="1000" required placeholder="0">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>Due Date</label>
+                            <input type="date" id="dueDate" required>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>Date Paid</label>
+                            <input type="date" id="paidDate" required>
+                        </div>
+                    </div>
+                    <button type="submit" style="width: 100%;"><i class="ph ph-receipt"></i> Record Payment</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">Payment History Ledger</h3>
+                <ul class="history-list" id="paymentHistory">
+                    <li>Loading history...</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.htm';
+
+        const params = new URLSearchParams(window.location.search);
+        const retailerId = params.get('id');
+
+        async function loadProfile() {
+            try {
+                const res = await fetch(`http://localhost:5000/api/retailers/${retailerId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                
+                if(!res.ok) { alert(data.message); window.location.href = 'dashboard.html'; return; }
+
+                // Populate UI
+                document.getElementById('storeName').innerText = data.retailer.store_name;
+                
+                // Show District natively 
+                document.getElementById('ownerName').innerHTML = 'Owned by: <b>' + data.retailer.owner_name + '</b> &nbsp;|&nbsp; <i class="ph ph-map-pin"></i> ' + (data.retailer.district || 'Unknown') + ' District';
+                
+                document.getElementById('creditLimit').innerText = 'LKR ' + parseFloat(data.retailer.credit_limit).toLocaleString();
+                document.getElementById('outBalance').innerText = 'LKR ' + parseFloat(data.retailer.outstanding_balance).toLocaleString();
+                
+                // Risk Engine
+                const risk = data.retailer.risk;
+                const banner = document.getElementById('riskBanner');
+                document.getElementById('riskLabel').innerText = risk.label;
+                document.getElementById('riskScore').innerText = risk.score + '/100';
+                
+                banner.className = 'risk-banner';
+                if(risk.label === 'Low Risk') banner.classList.add('risk-low');
+                else if(risk.label === 'Medium Risk') banner.classList.add('risk-medium');
+                else banner.classList.add('risk-high');
+
+                // Payments UI
+                const pList = document.getElementById('paymentHistory');
+                pList.innerHTML = '';
+                if(data.payments.length === 0) pList.innerHTML = '<li>No payments recorded.</li>';
+                data.payments.forEach(p => {
+                    const d = new Date(p.payment_date).toLocaleDateString();
+                    const due = new Date(p.due_date);
+                    const paid = new Date(p.payment_date);
+                    const daysLate = Math.ceil((paid - due) / (1000 * 60 * 60 * 24));
+                    const isLate = daysLate > 0;
+                    
+                    const color = isLate ? '#dc2626' : '#166534';
+                    const icon = isLate ? '<i class="ph ph-warning-circle" style="color:var(--status-red);"></i>' : '<i class="ph ph-check-circle" style="color:var(--status-green);"></i>';
+                    const diffText = isLate ? `${daysLate} Days Late` : 'On Time';
+                    let amountTxt = parseFloat(p.amount) === 0 ? 'History Base' : 'LKR ' + parseFloat(p.amount).toLocaleString();
+
+                    pList.innerHTML += `<li>
+                        <span style="display:flex; gap:6px; align-items:center;">${icon} ${amountTxt}</span>
+                        <span><b style="color:${color};text-transform:uppercase;font-size:0.8rem;">${diffText}</b> - ${d}</span>
+                    </li>`;
+                });
+
+                // Requests UI
+                const reqArea = document.getElementById('requestsArea');
+                const pending = data.requests.filter(r => r.status === 'pending');
+                if(pending.length === 0) {
+                    reqArea.innerHTML = '<p style="color:#64748b; font-size:0.9rem;">No pending requests.</p>';
+                } else {
+                    let html = '<table><tr><th>Req Limit</th><th>Date</th><th>Action</th></tr>';
+                    pending.forEach(r => {
+                        const d = new Date(r.request_date).toLocaleDateString();
+                        html += `<tr>
+                            <td><b>LKR ${parseFloat(r.requested_amount).toLocaleString()}</b></td>
+                            <td>${d}</td>
+                            <td>
+                                <button onclick="decideRequest(${r.id}, 'approved', ${r.requested_amount})" class="btn-secondary" style="padding: 5px 10px; font-size:12px; min-height: 36px;">Approve</button>
+                                <button onclick="decideRequest(${r.id}, 'rejected')" class="btn-reject" style="padding: 5px 10px; font-size:12px; min-height: 36px;">Reject</button>
+                            </td>
+                        </tr>`;
+                    });
+                    html += '</table>';
+                    reqArea.innerHTML = html;
+                }
+
+            } catch (err) {
+                console.error(err);
+                alert('Fatal error loading profile.');
+            }
+        }
+
+        // Logic to Handle Payment
+        document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                amount: document.getElementById('payAmount').value,
+                due_date: document.getElementById('dueDate').value,
+                paid_date: document.getElementById('paidDate').value
+            };
+            await fetch(`http://localhost:5000/api/retailers/${retailerId}/payments`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            });
+            window.location.reload();
+        });
+
+        // Logic to Create Request
+        document.getElementById('requestForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch(`http://localhost:5000/api/retailers/${retailerId}/credit-requests`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ requested_amount: document.getElementById('newReqAmount').value })
+            });
+            window.location.reload();
+        });
+
+        // Logic to Approve/Reject
+        async function decideRequest(reqId, status, newLimit = null) {
+            await fetch(`http://localhost:5000/api/credit-requests/${reqId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ status, new_limit: newLimit })
+            });
+            window.location.reload();
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>
+

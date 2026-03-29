@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Nestlé CreditGuard</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --brand-brown: #63513D;
+            --brand-blue: #0085C3;
+            --brand-white: #FFFFFF;
+            --brand-lightgrey: #F2F2F2;
+            --brand-darkgrey: #333333;
+            --status-green: #28A745;
+            --status-amber: #FFBF00;
+            --status-red: #D70C14;
+        }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--brand-white); color: var(--brand-darkgrey); margin: 0; padding: 0; }
+        nav { background: var(--brand-brown); display: flex; justify-content: space-between; padding: 1.2rem 3rem; color: white; align-items: center; }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; letter-spacing: -0.5px; }
+        .btn-logout { background: transparent; border: 1px solid var(--brand-white); color: white; padding: 8px 20px; border-radius: 6px; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: bold; }
+        .container { max-width: 1200px; margin: 3rem auto; padding: 0 2rem; }
+        .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        h2 { color: var(--brand-brown); font-size: 24px; font-weight: bold; margin: 0; }
+        .btn-add { background: var(--brand-blue); color: var(--brand-white); text-decoration: none; padding: 10px 24px; border-radius: 6px; font-weight: bold; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+        
+        table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--brand-lightgrey); border-radius: 8px; overflow: hidden; }
+        th { background: #EAEAEA; padding: 1.2rem; text-align: left; font-weight: bold; color: var(--brand-darkgrey); border-bottom: 1px solid #DEDEDE; font-size: 14px; text-transform: uppercase; }
+        td { padding: 1.2rem; border-bottom: 1px solid #DEDEDE; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #E5E5E5; cursor: pointer; }
+        
+        .badge { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; color: white;}
+        .badge-low { background: var(--status-green); }
+        .badge-medium { background: var(--status-amber); color: var(--brand-darkgrey); }
+        .badge-high { background: var(--status-red); }
+        
+        .retailer-name { font-weight: bold; color: var(--brand-brown); font-size: 16px; }
+        .owner-name { font-size: 14px; color: #64748b; margin-top: 4px; }
+        .amount { font-weight: bold; font-size: 16px; color: var(--brand-darkgrey); }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-brand"><i class="ph ph-shield-check"></i> Nestlé CreditGuard</div>
+        <button class="btn-logout" onclick="logout()"><i class="ph ph-sign-out"></i> Logout</button>
+    </nav>
+    <div class="container">
+        <div class="header-actions">
+            <h2>Your Retailers (Risk Dashboard)</h2>
+            <a href="create_retailer.html" class="btn-add"><i class="ph ph-plus-circle"></i> Register New Retailer</a>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Retailer Hub</th>
+                    <th>Credit Limit (LKR)</th>
+                    <th>Outstanding Bal (LKR)</th>
+                    <th>Risk AI Score</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="retailersTable">
+                <tr><td colspan="5" style="text-align: center;">Loading data...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.htm';
+
+        async function fetchRetailers() {
+            try {
+                const res = await fetch('http://localhost:5000/api/retailers', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error('Failed to fetch');
+                const data = await res.json();
+                
+                const table = document.getElementById('retailersTable');
+                table.innerHTML = '';
+                
+                if (data.length === 0) {
+                    table.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 2rem;">No retailers found. Click "Register New Retailer" to begin.</td></tr>`;
+                    return;
+                }
+
+                data.forEach(r => {
+                    let badgeClass = 'badge-low';
+                    if (r.risk.label === 'Medium Risk') badgeClass = 'badge-medium';
+                    if (r.risk.label === 'High Risk') badgeClass = 'badge-high';
+
+                    table.innerHTML += `
+                        <tr onclick="window.location.href='retailer_profile.html?id=${r.id}'">
+                            <td>
+                                <div class="retailer-name">${r.store_name}</div>
+                                <div class="owner-name">${r.owner_name}</div>
+                            </td>
+                            <td class="amount">LKR ${parseFloat(r.credit_limit).toLocaleString()}</td>
+                            <td class="amount">LKR ${parseFloat(r.outstanding_balance).toLocaleString()}</td>
+                            <td>
+                                <span class="badge ${badgeClass}">${r.risk.score}/100 - ${r.risk.label}</span>
+                            </td>
+                            <td>
+                                <span style="color:#005F8C; font-weight:600; font-size:0.9rem; display:flex; align-items:center; gap:5px;">Decision Profile <i class="ph ph-arrow-right"></i></span>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                console.error(err);
+                document.getElementById('retailersTable').innerHTML = `<tr><td colspan="5" style="color:red; text-align:center;">Error loading data. Is the backend running?</td></tr>`;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = 'index.htm';
+        }
+
+        fetchRetailers();
+    </script>
+</body>
+</html>
+

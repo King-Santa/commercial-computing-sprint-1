@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nestlé CreditGuard Admin Login</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --brand-brown: #63513D;
+            --brand-blue: #0085C3;
+            --brand-white: #FFFFFF;
+            --brand-lightgrey: #F2F2F2;
+            --brand-darkgrey: #333333;
+        }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: var(--brand-lightgrey); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-card { background: var(--brand-white); padding: 2.5rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; border-bottom: 4px solid var(--brand-brown); }
+        h1 { color: var(--brand-brown); font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+        p { color: var(--brand-darkgrey); font-size: 16px; margin-bottom: 25px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; background: var(--brand-lightgrey); border-radius: 6px; box-sizing: border-box; font-size: 16px; color: var(--brand-darkgrey); }
+        button { background-color: var(--brand-blue); color: var(--brand-white); padding: 10px; width: 100%; min-height: 44px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 15px; display:flex; align-items:center; justify-content:center; }
+        button:hover { background-color: #0073AA; }
+        .message { color: #D70C14; margin-top: 15px; font-size: 14px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h1>Nestlé CreditGuard</h1>
+        <p>Distributor Login</p>
+        <form id="loginForm">
+            <input type="text" id="username" placeholder="Username (e.g., distributor1)" required>
+            <input type="password" id="password" placeholder="Password (e.g., password123)" required>
+            <button type="submit"><i class="ph ph-sign-in"></i> Log In</button>
+        </form>
+        <div id="errorMsg" class="message"></div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('errorMsg');
+            
+            errorMsg.style.color = 'black';
+            errorMsg.innerText = "Logging in...";
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    errorMsg.style.color = 'green';
+                    errorMsg.innerText = "Login successful! Redirecting...";
+                    localStorage.setItem('token', data.token);
+                    
+                    setTimeout(() => {
+                        window.location.href = 'http://localhost:8080/ccc%20web/dashboard.html';
+                    }, 1000);
+                } else {
+                    errorMsg.style.color = 'red';
+                    errorMsg.innerText = data.message || "Login failed";
+                }
+            } catch (error) {
+                errorMsg.style.color = 'red';
+                errorMsg.innerText = "Error connecting to server. Is it running?";
+            }
+        });
+    </script>
+</body>
+</html>
+

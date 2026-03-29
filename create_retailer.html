@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Retailer | Nestlé CreditGuard</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --brand-brown: #63513D;
+            --brand-blue: #0085C3;
+            --brand-white: #FFFFFF;
+            --brand-lightgrey: #F2F2F2;
+            --brand-darkgrey: #333333;
+        }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--brand-white); color: var(--brand-darkgrey); margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .form-card { background: var(--brand-white); padding: 3rem; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 500px; border-top: 4px solid var(--brand-brown); }
+        h2 { margin-top: 0; color: var(--brand-brown); margin-bottom: 2rem; font-size: 24px; font-weight: bold; }
+        .input-group { margin-bottom: 1.5rem; }
+        label { display: block; font-size: 0.9rem; font-weight: 500; color: #64748b; margin-bottom: 8px; }
+        input, select { width: 100%; padding: 12px; background: var(--brand-lightgrey); border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; box-sizing: border-box; transition: border-color 0.2s; color: var(--brand-darkgrey); }
+        input:focus, select:focus { outline: none; border-color: var(--brand-blue); box-shadow: 0 0 0 3px rgba(0,133,195,0.1); }
+        .btn-submit { width: 100%; background: var(--brand-blue); color: var(--brand-white); padding: 14px; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; min-height: 44px; display:flex; align-items:center; justify-content:center; gap: 8px; }
+        .btn-submit:hover { background: #0073AA; }
+        .btn-cancel { width: 100%; background: transparent; color: var(--brand-brown); padding: 14px; border: 1px solid var(--brand-brown); border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; min-height: 44px; display:flex; align-items:center; justify-content:center; gap: 8px; }
+        .btn-cancel:hover { background: #F9F9F9; }
+        .history-row { display: flex; gap: 10px; }
+        .history-row > div { flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="form-card">
+        <h2><i class="ph ph-storefront"></i> Register New Retailer</h2>
+        <form id="createForm">
+            <div class="input-group">
+                <label>Store Name</label>
+                <input type="text" id="storeName" required placeholder="e.g. Saman Stores">
+            </div>
+            
+            <div class="input-group">
+                <label>Owner Full Name</label>
+                <input type="text" id="ownerName" required placeholder="e.g. Nalin Perera">
+            </div>
+
+            <div class="input-group">
+                <label>District</label>
+                <select id="district" required>
+                    <option value="" disabled selected>Select a District</option>
+                    <option value="Ampara">Ampara</option>
+                    <option value="Anuradhapura">Anuradhapura</option>
+                    <option value="Badulla">Badulla</option>
+                    <option value="Batticaloa">Batticaloa</option>
+                    <option value="Colombo">Colombo</option>
+                    <option value="Galle">Galle</option>
+                    <option value="Gampaha">Gampaha</option>
+                    <option value="Hambantota">Hambantota</option>
+                    <option value="Jaffna">Jaffna</option>
+                    <option value="Kalutara">Kalutara</option>
+                    <option value="Kandy">Kandy</option>
+                    <option value="Kegalle">Kegalle</option>
+                    <option value="Kilinochchi">Kilinochchi</option>
+                    <option value="Kurunegala">Kurunegala</option>
+                    <option value="Mannar">Mannar</option>
+                    <option value="Matale">Matale</option>
+                    <option value="Matara">Matara</option>
+                    <option value="Moneragala">Moneragala</option>
+                    <option value="Mullaitivu">Mullaitivu</option>
+                    <option value="Nuwara Eliya">Nuwara Eliya</option>
+                    <option value="Polonnaruwa">Polonnaruwa</option>
+                    <option value="Puttalam">Puttalam</option>
+                    <option value="Ratnapura">Ratnapura</option>
+                    <option value="Trincomalee">Trincomalee</option>
+                    <option value="Vavuniya">Vavuniya</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label>Automated Checking: Last 3 Months Payment History</label>
+                <div class="history-row">
+                    <div>
+                        <select id="m1" required>
+                            <option value="0">Month 1: On-Time</option>
+                            <option value="10">Month 1: 10 Days Late</option>
+                            <option value="15">Month 1: 15 Days Late</option>
+                            <option value="25">Month 1: 25 Days Late</option>
+                            <option value="30">Month 1: 30 Days Late</option>
+                            <option value="45">Month 1: 45 Days Late</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="m2" required>
+                            <option value="0">Month 2: On-Time</option>
+                            <option value="10">Month 2: 10 Days Late</option>
+                            <option value="15">Month 2: 15 Days Late</option>
+                            <option value="25">Month 2: 25 Days Late</option>
+                            <option value="30">Month 2: 30 Days Late</option>
+                            <option value="45">Month 2: 45 Days Late</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="m3" required>
+                            <option value="0">Month 3: On-Time</option>
+                            <option value="10">Month 3: 10 Days Late</option>
+                            <option value="15">Month 3: 15 Days Late</option>
+                            <option value="25">Month 3: 25 Days Late</option>
+                            <option value="30">Month 3: 30 Days Late</option>
+                            <option value="45">Month 3: 45 Days Late</option>
+                        </select>
+                    </div>
+                </div>
+                <small style="color:#64748b; font-size: 0.8rem; display:block; margin-top:5px;">
+                    Limits are auto-assigned in LKR based on exact days late (Multiple >25 days late auto-declines).
+                </small>
+            </div>
+            <button type="submit" class="btn-submit"><i class="ph ph-cpu"></i> Process AI Decision</button>
+            <button type="button" class="btn-cancel" onclick="window.location.href='dashboard.html'"><i class="ph ph-x"></i> Cancel</button>
+        </form>
+    </div>
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.htm';
+
+        document.getElementById('createForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.querySelector('.btn-submit');
+            btn.innerText = 'Calculating AI Limit...';
+
+            const payload = {
+                store_name: document.getElementById('storeName').value,
+                owner_name: document.getElementById('ownerName').value,
+                district: document.getElementById('district').value,
+                history: [
+                    { days_late: parseInt(document.getElementById('m1').value) },
+                    { days_late: parseInt(document.getElementById('m2').value) },
+                    { days_late: parseInt(document.getElementById('m3').value) }
+                ]
+            };
+
+            try {
+                const response = await fetch('http://localhost:5000/api/retailers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert(`AI Decision Complete: Assigned Limit is LKR ${parseFloat(data.assigned_limit).toLocaleString()}`);
+                    window.location.href = 'dashboard.html';
+                } else {
+                    alert('Error creating retailer.');
+                    btn.innerText = 'Process AI Decision';
+                }
+            } catch (err) {
+                alert('Connection error');
+                btn.innerText = 'Process AI Decision';
+            }
+        });
+    </script>
+</body>
+</html>
+
