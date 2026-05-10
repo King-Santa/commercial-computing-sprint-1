@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Country-wide Exposure Summary | Nestlé CreditGuard</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --brand-brown: #63513D;
+            --brand-blue: #0085C3;
+            --brand-white: #FFFFFF;
+            --brand-lightgrey: #F2F2F2;
+            --brand-darkgrey: #333333;
+            --status-green: #28A745;
+            --status-amber: #FFBF00;
+            --status-red: #D70C14;
+        }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--brand-white); color: var(--brand-darkgrey); margin: 0; padding: 0; }
+        nav { background: var(--brand-brown); display: flex; justify-content: space-between; padding: 1.2rem 3rem; color: white; align-items: center; }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn-logout { background: transparent; border: 1px solid var(--brand-white); color: white; padding: 8px 20px; border-radius: 6px; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: bold; }
+        .container { max-width: 1000px; margin: 3rem auto; padding: 0 2rem; }
+        .card { background: var(--brand-lightgrey); padding: 2rem; border-radius: 12px; border: 1px solid #DEDEDE; }
+        h2 { color: var(--brand-brown); font-size: 24px; font-weight: bold; margin-bottom: 2rem; text-align: center; }
+        .btn-back { display: inline-flex; align-items: center; gap: 8px; color: var(--brand-blue); text-decoration: none; font-weight: bold; margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-brand" onclick="window.location.href='dashboard.html'"><i class="ph ph-shield-check"></i> Nestlé CreditGuard</div>
+        <button class="btn-logout" onclick="logout()"><i class="ph ph-sign-out"></i> Logout</button>
+    </nav>
+    <div class="container">
+        <a href="dashboard.html" class="btn-back"><i class="ph ph-arrow-left"></i> Back to Dashboard</a>
+        <h2>Country-wide Exposure Summary</h2>
+        <div class="card">
+            <canvas id="exposureLineChart"></canvas>
+            <div id="errorMsg" style="color:red; text-align:center; display:none; margin-top: 1rem; font-weight: bold;"></div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.html';
+
+        let userRole = 'distributor';
+        try {
+            userRole = JSON.parse(atob(token.split('.')[1])).role;
+        } catch(e) {}
+
+        // Frontend UX Security Check
+        // The backend 403 on /api/national-exposure-trend remains the true security layer.
+        // Redirect targets dashboard.html directly.
+        if (userRole !== 'hq') {
+            window.location.href = 'dashboard.html';
+        } else {
+            fetchExposureTrend();
+        }
+
+        async function fetchExposureTrend() {
+            try {
+                const res = await fetch(`http://localhost:5000/api/national-exposure-trend?_t=${new Date().getTime()}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!res.ok) {
+                    throw new Error(res.status === 403 ? 'Forbidden: Access Denied. You do not have HQ privileges.' : 'Failed to fetch data from backend.');
+                }
+                
+                const data = await res.json();
+                
+                const labels = data.map(d => new Date(d.record_date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }));
+                const limits = data.map(d => parseFloat(d.total_credit_limit));
+                const outstandings = data.map(d => parseFloat(d.total_outstanding));
+
+                const ctxLine = document.getElementById('exposureLineChart').getContext('2d');
+                new Chart(ctxLine, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Total Credit Issued',
+                                data: limits,
+                                borderColor: '#0085C3',
+                                backgroundColor: 'rgba(0, 133, 195, 0.1)',
+                                fill: true,
+                                tension: 0.3
+                            },
+                            {
+                                label: 'Outstanding Defaults',
+                                data: outstandings,
+                                borderColor: '#D70C14',
+                                backgroundColor: 'rgba(215, 12, 20, 0.1)',
+                                fill: true,
+                                tension: 0.3
+                            }
+                        ]
+                    },
+                    options: {
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, title: { display: true, text: 'Amount (LKR)', font: {weight: 'bold'} } }
+                        }
+                    }
+                });
+            } catch(e) {
+                console.error('Line chart error:', e);
+                document.getElementById('errorMsg').innerText = e.message;
+                document.getElementById('errorMsg').style.display = 'block';
+                document.getElementById('exposureLineChart').style.display = 'none';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

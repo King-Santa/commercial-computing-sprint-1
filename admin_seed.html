@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backdated Order Entry | Nestlé CreditGuard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --brown: #63513D;
+            --blue: #0085C3;
+            --green: #22c55e;
+            --red: #ef4444;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        header {
+            background: var(--brown);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        header h1 { font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .warning-badge {
+            background: rgba(255,200,0,0.2);
+            border: 1px solid rgba(255,200,0,0.5);
+            color: #fde68a;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 24px;
+            max-width: 1100px;
+            margin: 32px auto;
+            padding: 0 24px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--brown);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            transition: border 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--blue);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0,133,195,0.1);
+        }
+
+        /* Calendar-style date picker highlight */
+        input[type="date"] {
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 256 256'%3E%3Crect width='208' height='176' x='24' y='48' rx='16' fill='none' stroke='%230085C3' stroke-width='16'/%3E%3Cpath fill='none' stroke='%230085C3' stroke-width='16' d='M176 24v48M80 24v48M24 96h208'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        /* Product selector */
+        .product-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; padding-right: 4px; }
+        .product-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .product-item:hover { border-color: var(--blue); background: #f0f9ff; }
+        .product-item.selected { border-color: var(--blue); background: #eff6ff; }
+        .product-name { font-weight: 500; font-size: 0.9rem; flex: 1; }
+        .product-price { font-size: 0.85rem; color: var(--muted); }
+        .qty-control { display: flex; align-items: center; gap: 6px; }
+        .qty-btn {
+            width: 26px; height: 26px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: white;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .qty-btn:hover { background: var(--bg); }
+        .qty-num { font-weight: 600; min-width: 24px; text-align: center; font-size: 0.9rem; }
+
+        /* Order summary sidebar */
+        .summary-line { display: flex; justify-content: space-between; font-size: 0.9rem; padding: 6px 0; border-bottom: 1px solid var(--border); }
+        .summary-line:last-of-type { border: none; }
+        .total-line { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; padding-top: 12px; border-top: 2px solid var(--border); margin-top: 8px; }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .btn:hover { background: #006b9d; }
+        .btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        .status-selector { display: flex; gap: 8px; }
+        .status-opt {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.15s;
+        }
+        .status-opt.active-unpaid { border-color: #f59e0b; background: #fffbeb; color: #b45309; }
+        .status-opt.active-paid { border-color: var(--green); background: #f0fdf4; color: #15803d; }
+        .status-opt.active-overdue { border-color: var(--red); background: #fef2f2; color: #b91c1c; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: none;
+            z-index: 1000;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+        .toast.success { background: var(--green); color: white; display: flex; }
+        .toast.error { background: var(--red); color: white; display: flex; }
+
+        .log-entry {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .log-entry.success { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .log-entry.error { background: #fef2f2; border: 1px solid #fecaca; }
+
+        a.back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: rgba(255,255,255,0.7);
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        a.back-link:hover { color: white; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1><i class="ph ph-clock-clockwise"></i> Backdated Order Entry Tool</h1>
+    <div style="display:flex; align-items:center; gap: 16px;">
+        <span class="warning-badge"><i class="ph ph-warning"></i> Temporary Admin Tool</span>
+        <a href="dashboard.html" class="back-link"><i class="ph ph-arrow-left"></i> Back to Dashboard</a>
+    </div>
+</header>
+
+<div class="layout">
+    <!-- Left: Form -->
+    <div>
+        <div class="card" style="margin-bottom: 20px;">
+            <div class="card-title"><i class="ph ph-user-circle"></i> Order Details</div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Retailer</label>
+                    <select id="retailerSelect" onchange="updateSummary()">
+                        <option value="">Loading retailers...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Order Date</label>
+                    <input type="date" id="orderDate" onchange="updateSummary()">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Payment Status</label>
+                <div class="status-selector">
+                    <div class="status-opt active-unpaid" id="s_unpaid" onclick="setStatus('unpaid')">Unpaid</div>
+                    <div class="status-opt" id="s_paid" onclick="setStatus('paid')">Paid</div>
+                    <div class="status-opt" id="s_overdue" onclick="setStatus('overdue')">Overdue</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><i class="ph ph-package"></i> Select Products</div>
+            <div class="product-list" id="productList">
+                <div style="text-align:center; color:var(--muted); padding: 20px;">Loading products...</div>
+            </div>
+        </div>
+
+        <!-- Order Log -->
+        <div id="orderLog" style="margin-top: 20px; display: none;">
+            <div class="card-title" style="margin-bottom: 12px;"><i class="ph ph-list-checks"></i> Session Order Log</div>
+            <div id="logEntries"></div>
+        </div>
+    </div>
+
+    <!-- Right: Summary -->
+    <div>
+        <div class="card" style="position: sticky; top: 24px;">
+            <div class="card-title"><i class="ph ph-receipt"></i> Order Summary</div>
+
+            <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+                Selected Items:
+            </div>
+            <div id="summaryItems">
+                <div style="text-align:center; color:var(--muted); padding: 16px 0; font-size: 0.85rem;">No products selected</div>
+            </div>
+
+            <div class="total-line" id="summaryTotal" style="display:none;">
+                <span>Total</span>
+                <span id="totalAmount">LKR 0.00</span>
+            </div>
+
+            <div style="margin-top: 16px; padding: 10px 12px; background: #f8fafc; border-radius: 8px; font-size: 0.82rem; color: var(--muted); border: 1px solid var(--border);">
+                <strong style="color: var(--text);">Date:</strong> <span id="summaryDate">—</span><br>
+                <strong style="color: var(--text);">Retailer:</strong> <span id="summaryRetailer">—</span><br>
+                <strong style="color: var(--text);">Status:</strong> <span id="summaryStatus">Unpaid</span>
+            </div>
+
+            <button class="btn" id="submitBtn" onclick="submitOrder()" disabled>
+                <i class="ph ph-plus-circle"></i> Create Backdated Order
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"><i class="ph ph-check-circle"></i> <span id="toastMsg"></span></div>
+
+<script>
+    const API = 'http://localhost:5000';
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+
+    // Verify distributor role
+    try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        if (decoded.role !== 'distributor') {
+            alert('This tool is only available to Distributors.');
+            window.location.href = 'dashboard.html';
+        }
+    } catch(e) { window.location.href = 'index.html'; }
+
+    // Set default date to 30 days ago
+    const defaultDate = new Date();
+    defaultDate.setDate(defaultDate.getDate() - 30);
+    document.getElementById('orderDate').value = defaultDate.toISOString().split('T')[0];
+    document.getElementById('orderDate').max = new Date().toISOString().split('T')[0];
+
+    let products = [];
+    let cart = {}; // product_id -> quantity
+    let selectedStatus = 'unpaid';
+
+    function setStatus(s) {
+        selectedStatus = s;
+        ['unpaid', 'paid', 'overdue'].forEach(opt => {
+            const el = document.getElementById(`s_${opt}`);
+            el.className = 'status-opt';
+            if (opt === s) el.classList.add(`active-${opt}`);
+        });
+        updateSummary();
+    }
+
+    async function loadRetailers() {
+        try {
+            const res = await fetch(`${API}/api/retailers`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const data = await res.json();
+            const sel = document.getElementById('retailerSelect');
+            sel.innerHTML = '<option value="">— Select Retailer —</option>';
+            (data || []).forEach(r => {
+                sel.innerHTML += `<option value="${r.id}">${r.store_name} (${r.owner_name || 'N/A'})</option>`;
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadProducts() {
+        try {
+            const res = await fetch(`${API}/api/products`, { headers: { 'Authorization': `Bearer ${token}` } });
+            products = await res.json();
+            renderProducts();
+        } catch(e) { console.error(e); }
+    }
+
+    function renderProducts() {
+        const list = document.getElementById('productList');
+        list.innerHTML = '';
+        products.forEach(p => {
+            const qty = cart[p.id] || 0;
+            list.innerHTML += `
+                <div class="product-item ${qty > 0 ? 'selected' : ''}" id="pi_${p.id}">
+                    <div style="flex:1;">
+                        <div class="product-name">${p.name}</div>
+                        <div class="product-price">LKR ${parseFloat(p.price).toLocaleString()} / unit</div>
+                    </div>
+                    <div class="qty-control">
+                        <button class="qty-btn" onclick="changeQty(${p.id}, -1)">−</button>
+                        <div class="qty-num" id="qty_${p.id}">${qty}</div>
+                        <button class="qty-btn" onclick="changeQty(${p.id}, 1)">+</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function changeQty(productId, delta) {
+        const current = cart[productId] || 0;
+        const newQty = Math.max(0, current + delta);
+        if (newQty === 0) {
+            delete cart[productId];
+        } else {
+            cart[productId] = newQty;
+        }
+        document.getElementById(`qty_${productId}`).textContent = newQty;
+        const item = document.getElementById(`pi_${productId}`);
+        if (newQty > 0) item.classList.add('selected');
+        else item.classList.remove('selected');
+        updateSummary();
+    }
+
+    function updateSummary() {
+        const selectedItems = Object.keys(cart).filter(id => cart[id] > 0);
+        const summaryItems = document.getElementById('summaryItems');
+        const summaryTotal = document.getElementById('summaryTotal');
+        const submitBtn = document.getElementById('submitBtn');
+
+        if (selectedItems.length === 0) {
+            summaryItems.innerHTML = '<div style="text-align:center; color:var(--muted); padding:16px 0; font-size:0.85rem;">No products selected</div>';
+            summaryTotal.style.display = 'none';
+            submitBtn.disabled = true;
+            return;
+        }
+
+        let totalAmt = 0;
+        summaryItems.innerHTML = '';
+        selectedItems.forEach(id => {
+            const product = products.find(p => p.id == id);
+            if (!product) return;
+            const qty = cart[id];
+            const subtotal = product.price * qty;
+            totalAmt += subtotal;
+            summaryItems.innerHTML += `
+                <div class="summary-line">
+                    <span>${product.name} × ${qty}</span>
+                    <span>LKR ${subtotal.toLocaleString(undefined, {minimumFractionDigits:2})}</span>
+                </div>
+            `;
+        });
+
+        document.getElementById('totalAmount').textContent = `LKR ${totalAmt.toLocaleString(undefined, {minimumFractionDigits:2})}`;
+        summaryTotal.style.display = 'flex';
+
+        const dateVal = document.getElementById('orderDate').value;
+        const retailerSel = document.getElementById('retailerSelect');
+        const retailerName = retailerSel.options[retailerSel.selectedIndex]?.text || '—';
+        document.getElementById('summaryDate').textContent = dateVal ? new Date(dateVal).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'}) : '—';
+        document.getElementById('summaryRetailer').textContent = retailerName;
+        document.getElementById('summaryStatus').textContent = selectedStatus.charAt(0).toUpperCase() + selectedStatus.slice(1);
+
+        const canSubmit = retailerSel.value && dateVal && selectedItems.length > 0;
+        submitBtn.disabled = !canSubmit;
+    }
+
+    function showToast(msg, type = 'success') {
+        const t = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        t.className = `toast ${type}`;
+        setTimeout(() => t.style.display = 'none', 4000);
+    }
+
+    async function submitOrder() {
+        const retailer_id = document.getElementById('retailerSelect').value;
+        const order_date = document.getElementById('orderDate').value;
+
+        const items = Object.keys(cart)
+            .filter(id => cart[id] > 0)
+            .map(id => ({ product_id: parseInt(id), quantity: cart[id] }));
+
+        const btn = document.getElementById('submitBtn');
+        btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Submitting...';
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`${API}/api/admin/backdate-order`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ retailer_id: parseInt(retailer_id), items, order_date, status: selectedStatus })
+            });
+            const data = await res.json();
+
+            if (!res.ok) throw new Error(data.message || 'Failed');
+
+            // Log the success entry
+            const logSection = document.getElementById('orderLog');
+            const logEntries = document.getElementById('logEntries');
+            logSection.style.display = 'block';
+            const retailerName = document.getElementById('retailerSelect').options[document.getElementById('retailerSelect').selectedIndex].text;
+            logEntries.innerHTML = `
+                <div class="log-entry success">
+                    <span><strong>#${data.order_code}</strong> — ${retailerName} — ${new Date(order_date).toLocaleDateString('en-GB')}</span>
+                    <span style="color:#15803d; font-weight:600;">LKR ${parseFloat(data.total_amount).toLocaleString()} · ${data.status}</span>
+                </div>
+            ` + logEntries.innerHTML;
+
+            showToast(`Order #${data.order_code} created! LKR ${parseFloat(data.total_amount).toLocaleString()}`, 'success');
+
+            // Reset cart for next entry
+            cart = {};
+            renderProducts();
+            updateSummary();
+
+            // Move date back by 7 days for easy sequential entry
+            const currentDate = new Date(document.getElementById('orderDate').value);
+            currentDate.setDate(currentDate.getDate() - 7);
+            document.getElementById('orderDate').value = currentDate.toISOString().split('T')[0];
+
+        } catch(err) {
+            showToast(err.message, 'error');
+        } finally {
+            btn.innerHTML = '<i class="ph ph-plus-circle"></i> Create Backdated Order';
+            btn.disabled = false;
+            updateSummary();
+        }
+    }
+
+    // Initialize
+    loadRetailers();
+    loadProducts();
+</script>
+</body>
+</html>

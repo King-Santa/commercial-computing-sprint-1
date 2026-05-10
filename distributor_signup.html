@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nestlé CreditGuard — Distributor Registration</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --brand-blue: #0085C3;
+            --brand-blue-hover: #006b9d;
+            --bg-color: #F8FAFC;
+            --surface-color: #FFFFFF;
+            --text-primary: #0F172A;
+            --text-secondary: #64748B;
+            --border-color: #E2E8F0;
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --status-danger: #DC2626;
+            --status-success: #16A34A;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Split Screen Layout */
+        .left-panel {
+            width: 40%;
+            background: linear-gradient(135deg, var(--brand-blue) 0%, #005a84 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 4rem;
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            overflow: hidden;
+        }
+
+        .left-panel::after {
+            content: '';
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 60%);
+            top: -25%;
+            left: -25%;
+            pointer-events: none;
+        }
+
+        .brand-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            z-index: 1;
+        }
+
+        .brand-icon {
+            font-size: 2.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: var(--radius-lg);
+        }
+
+        .brand-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.5;
+            max-width: 80%;
+            z-index: 1;
+        }
+
+        .abstract-graphic {
+            margin-top: 4rem;
+            opacity: 0.6;
+            z-index: 1;
+        }
+
+        .right-panel {
+            width: 60%;
+            margin-left: 40%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+        }
+
+        .register-card {
+            background-color: var(--surface-color);
+            border-radius: var(--radius-lg);
+            padding: 3rem;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+        }
+
+        .card-header {
+            margin-bottom: 2rem;
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .card-header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 14px 10px 42px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            background-color: var(--bg-color);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 3px rgba(0, 133, 195, 0.1);
+            background-color: var(--surface-color);
+        }
+
+        .form-control.error {
+            border-color: var(--status-danger);
+            background-color: #FFF1F2;
+        }
+
+        .error-message {
+            color: var(--status-danger);
+            font-size: 0.75rem;
+            margin-top: 4px;
+            display: none;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 1.5rem 0;
+            cursor: pointer;
+        }
+
+        .checkbox-group input {
+            margin-top: 3px;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .checkbox-group span {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .checkbox-group a {
+            color: var(--brand-blue);
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--brand-blue);
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--brand-blue-hover);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .footer-links {
+            margin-top: 1.5rem;
+            text-align: center;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .footer-links a {
+            color: var(--brand-blue);
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+
+        .msg-box {
+            margin-top: 1rem;
+            padding: 10px;
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            text-align: center;
+            display: none;
+        }
+        .msg-box.error { display: block; background: #FFF1F2; color: var(--status-danger); border: 1px solid #FECACA; }
+        .msg-box.success { display: block; background: #F0FDF4; color: var(--status-success); border: 1px solid #BBF7D0; }
+
+        /* Spinner animation */
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .ph-spinner { animation: spin 1s linear infinite; }
+
+        @media (max-width: 1024px) {
+            .left-panel { position: relative; width: 100%; height: auto; padding: 3rem 2rem; text-align: center; align-items: center; }
+            .brand-subtitle { max-width: 100%; }
+            .abstract-graphic { display: none; }
+            .right-panel { width: 100%; margin-left: 0; padding: 2rem 1rem; }
+            .register-card { padding: 2rem; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-group.full-width { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="left-panel">
+        <div class="brand-header">
+            <i class="ph ph-shield-check brand-icon"></i>
+            <h1 class="brand-title">CreditGuard</h1>
+        </div>
+        <p class="brand-subtitle">Nestlé Sri Lanka – Distributor Onboarding Portal. Join our network of excellence in distribution management.</p>
+        
+        <div class="abstract-graphic">
+            <i class="ph ph-buildings" style="font-size: 180px; opacity: 0.2;"></i>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="register-card">
+            <div class="card-header">
+                <h2>Distributor Registration</h2>
+                <p>Please fill in the details below to create your corporate account.</p>
+            </div>
+
+            <form id="signupForm">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="fullName">Full Name</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-user"></i>
+                            <input type="text" id="fullName" class="form-control" placeholder="John Doe" required>
+                        </div>
+                        <div class="error-message" id="err-fullName">Please enter your full name</div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="companyName">Company / Distribution Hub Name</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-buildings"></i>
+                            <input type="text" id="companyName" class="form-control" placeholder="Colombo Central Hub" required>
+                        </div>
+                        <div class="error-message" id="err-companyName">Please enter company name</div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="email">Email Address</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-envelope"></i>
+                            <input type="email" id="email" class="form-control" placeholder="john@example.com" required>
+                        </div>
+                        <div class="error-message" id="err-email">Please enter a valid email</div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="username">Username</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-identification-badge"></i>
+                            <input type="text" id="username" class="form-control" placeholder="johndoe_dist" required>
+                        </div>
+                        <div class="error-message" id="err-username">Username is required</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-lock"></i>
+                            <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-lock-keyhole"></i>
+                            <input type="password" id="confirmPassword" class="form-control" placeholder="••••••••" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="terms" required>
+                    <label for="terms">
+                        <span>I agree to the <a href="#">Terms and Conditions</a> and <a href="#">Privacy Policy</a> of Nestlé Credit Management System.</span>
+                    </label>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-primary">
+                    <span>Create Account</span>
+                </button>
+
+                <div id="msgBox" class="msg-box"></div>
+
+                <div class="footer-links">
+                    Already have an account? <a href="index.html">Sign In</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const signupForm = document.getElementById('signupForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const msgBox = document.getElementById('msgBox');
+
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Basic validation
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (password !== confirmPassword) {
+                showMsg('Passwords do not match', 'error');
+                return;
+            }
+
+            // Set loading state
+            submitBtn.disabled = true;
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="ph ph-spinner"></i> <span>Creating Account...</span>';
+            msgBox.style.display = 'none';
+
+            // Simulate API call
+            try {
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                showMsg('Registration successful! Redirecting to login...', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 2000);
+
+            } catch (error) {
+                showMsg('An error occurred. Please try again.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        });
+
+        function showMsg(text, type) {
+            msgBox.textContent = text;
+            msgBox.className = 'msg-box ' + type;
+            msgBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

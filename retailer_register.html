@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retailer Registration — Nestlé CreditGuard</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --brown: #63513D;
+            --brown-dark: #4a3c2d;
+            --blue: #0085C3;
+            --white: #FFFFFF;
+            --grey: #F2F2F2;
+            --dark: #1a1410;
+            --muted: #7a6a5a;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--dark);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow-y: auto;
+            padding: 3rem 1rem;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse 80% 60% at 20% 50%, rgba(99,81,61,0.35) 0%, transparent 60%),
+                        radial-gradient(ellipse 60% 80% at 80% 20%, rgba(0,133,195,0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse 100% 100% at 50% 100%, rgba(26,20,16,1) 40%, transparent 100%);
+            pointer-events: none;
+        }
+        .card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 3rem 2.5rem;
+            width: 100%;
+            max-width: 550px;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+        }
+        .logo-area {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .logo-icon {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--brown), var(--brown-dark));
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+            color: white;
+            box-shadow: 0 8px 24px rgba(99,81,61,0.4);
+        }
+        h1 {
+            font-family: 'DM Serif Display', serif;
+            color: #f5ede4;
+            font-size: 1.7rem;
+            letter-spacing: -0.3px;
+            margin-bottom: 0.25rem;
+        }
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.9rem;
+            font-weight: 400;
+        }
+        
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        .form-group label {
+            display: block;
+            color: #f5ede4;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        .form-row {
+            display: flex;
+            gap: 1rem;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        input, select {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: white;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: rgba(255,255,255,0.3);
+            background: rgba(0,0,0,0.3);
+            box-shadow: 0 0 0 4px rgba(255,255,255,0.05);
+        }
+        select option {
+            background: var(--dark);
+            color: white;
+        }
+        input::placeholder {
+            color: rgba(255,255,255,0.3);
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            background: var(--brown);
+            color: white;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 12px rgba(99,81,61,0.3);
+        }
+        .btn:hover {
+            background: #73604a;
+            transform: translateY(-1px);
+        }
+        .back-link {
+            text-align: center;
+            display: block;
+            margin-top: 1.5rem;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: color 0.2s;
+        }
+        .back-link:hover {
+            color: #f5ede4;
+        }
+        .history-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .history-container select {
+            padding: 8px 12px;
+            font-size: 0.85rem;
+        }
+        #successCard {
+            display: none;
+            text-align: center;
+        }
+        #successCard i {
+            font-size: 4rem;
+            color: var(--brown);
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card" id="registerCard">
+        <div class="logo-area">
+            <div class="logo-icon"><i class="ph ph-storefront"></i></div>
+            <h1>Retailer Application</h1>
+            <div class="subtitle">Complete your profile to get your AI Credit Limit</div>
+        </div>
+
+        <form id="registerForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="username" required placeholder="Choose a username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" required placeholder="Create a password">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Store Name</label>
+                    <input type="text" id="storeName" required placeholder="e.g. Saman Stores">
+                </div>
+                <div class="form-group">
+                    <label>Owner Name</label>
+                    <input type="text" id="ownerName" required placeholder="e.g. Nalin Perera">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>District</label>
+                    <select id="district" required>
+                        <option value="" disabled selected>Select District</option>
+                        <option value="Colombo">Colombo</option>
+                        <option value="Kandy">Kandy</option>
+                        <option value="Galle">Galle</option>
+                        <option value="Matara">Matara</option>
+                        <option value="Kurunegala">Kurunegala</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Assigned Distributor</label>
+                    <select id="distributor" required>
+                        <option value="" disabled selected>Loading...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Business Age (Tier)</label>
+                <select id="tier" required onchange="renderHistory()">
+                    <option value="" disabled selected>Select Business Age</option>
+                    <option value="new">New (Less than 3 months)</option>
+                    <option value="standard">Standard (3 months to 1 year)</option>
+                    <option value="established">Established (1 to 5 years)</option>
+                    <option value="veteran">Veteran (5 years+)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="historyWrapper" style="display:none;">
+                <label>Payment History (Self-Report)</label>
+                <div style="font-size:0.75rem; color:var(--muted); margin-bottom:10px;">Select your estimated payment delay for previous months.</div>
+                <div class="history-container" id="historyContainer"></div>
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn"><i class="ph ph-sparkle"></i> Calculate Credit Limit & Register</button>
+        </form>
+
+        <a href="index.html" class="back-link">Already have an account? Sign in</a>
+    </div>
+
+    <div class="card" id="successCard">
+        <i class="ph ph-check-circle"></i>
+        <h1>Application Approved!</h1>
+        <div class="subtitle" style="margin-bottom:2rem;">Your account has been created.</div>
+        
+        <div style="background:rgba(0,0,0,0.2); padding:1.5rem; border-radius:12px; margin-bottom:2rem;">
+            <div style="color:var(--muted); font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; margin-bottom:0.5rem;">Approved AI Credit Limit</div>
+            <div style="font-size:2rem; color:#f5ede4; font-family:'DM Serif Display', serif;" id="limitText">LKR 0</div>
+        </div>
+
+        <a href="index.html" class="btn">Go to Login</a>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000';
+        const tierMap = { new: 0, standard: 3, established: 6, veteran: 12 };
+
+        // Load Distributors
+        async function loadDistributors() {
+            try {
+                const res = await fetch(`${API}/api/public/distributors`);
+                const data = await res.json();
+                const sel = document.getElementById('distributor');
+                sel.innerHTML = '<option value="" disabled selected>Select Distributor</option>';
+                data.forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d.id;
+                    opt.textContent = d.username;
+                    sel.appendChild(opt);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+        loadDistributors();
+
+        function renderHistory() {
+            const tier = document.getElementById('tier').value;
+            const months = tierMap[tier] || 0;
+            const container = document.getElementById('historyContainer');
+            const wrapper = document.getElementById('historyWrapper');
+            
+            container.innerHTML = '';
+            
+            if (months > 0) {
+                wrapper.style.display = 'block';
+                for (let i = 1; i <= months; i++) {
+                    const select = document.createElement('select');
+                    select.id = `m${i}`;
+                    select.required = true;
+                    select.innerHTML = `
+                        <option value="0">Month ${i}: On-Time</option>
+                        <option value="10">Month ${i}: 10 Days Late</option>
+                        <option value="15">Month ${i}: 15 Days Late</option>
+                        <option value="25">Month ${i}: 25 Days Late</option>
+                        <option value="30">Month ${i}: 30 Days Late</option>
+                        <option value="45">Month ${i}: 45+ Days Late</option>
+                    `;
+                    container.appendChild(select);
+                }
+            } else {
+                wrapper.style.display = 'none';
+            }
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Processing...';
+            btn.disabled = true;
+
+            const tier = document.getElementById('tier').value;
+            const months = tierMap[tier] || 0;
+            const history = [];
+            
+            for (let i = 1; i <= months; i++) {
+                const sel = document.getElementById(`m${i}`);
+                if (sel) {
+                    history.push({ days_late: parseInt(sel.value) });
+                }
+            }
+
+            const payload = {
+                username: document.getElementById('username').value.trim(),
+                password: document.getElementById('password').value,
+                store_name: document.getElementById('storeName').value.trim(),
+                owner_name: document.getElementById('ownerName').value.trim(),
+                district: document.getElementById('district').value,
+                distributor_id: document.getElementById('distributor').value,
+                tier: tier,
+                history: history
+            };
+
+            try {
+                const res = await fetch(`${API}/api/public/register/retailer`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.message || 'Registration failed');
+                    btn.innerHTML = '<i class="ph ph-sparkle"></i> Calculate Credit Limit & Register';
+                    btn.disabled = false;
+                    return;
+                }
+
+                document.getElementById('registerCard').style.display = 'none';
+                document.getElementById('successCard').style.display = 'block';
+                document.getElementById('limitText').textContent = 'LKR ' + parseFloat(data.assigned_limit).toLocaleString();
+
+            } catch (err) {
+                alert('Connection error');
+                btn.innerHTML = '<i class="ph ph-sparkle"></i> Calculate Credit Limit & Register';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

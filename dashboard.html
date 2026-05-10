@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard | Nestlé CreditGuard</title>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
             --brand-brown: #63513D;
@@ -39,6 +40,25 @@
         .retailer-name { font-weight: bold; color: var(--brand-brown); font-size: 16px; }
         .owner-name { font-size: 14px; color: #64748b; margin-top: 4px; }
         .amount { font-weight: bold; font-size: 16px; color: var(--brand-darkgrey); }
+
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-card { background: white; border-radius: 12px; padding: 2rem; width: 100%; max-width: 540px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .modal-header h3 { color: var(--brand-brown); margin: 0; font-size: 1.3rem; }
+        .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #64748b; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.4rem; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; transition: border 0.2s; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--brand-blue); outline: none; box-shadow: 0 0 0 3px rgba(0,133,195,0.1); }
+        .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .history-grid select { padding: 6px 8px; font-size: 0.82rem; }
+        .btn-submit { width: 100%; padding: 12px; background: var(--brand-blue); color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 1rem; }
+        .btn-submit:hover { background: #006b9d; }
+        .modal-success { text-align: center; padding: 1rem 0; }
+        .modal-success .limit-display { font-size: 2rem; font-weight: bold; color: var(--brand-brown); margin: 1rem 0; }
     </style>
 </head>
 <body>
@@ -48,9 +68,32 @@
     </nav>
     <div class="container">
         <div class="header-actions">
-            <h2>Your Retailers (Risk Dashboard)</h2>
-            <a href="create_retailer.html" class="btn-add"><i class="ph ph-plus-circle"></i> Register New Retailer</a>
+            <h2 id="welcomeHeader">Your Retailers (Risk Dashboard)</h2>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-add" id="addRetailerBtn" style="display:none; background: var(--status-green); border:none; cursor:pointer;" onclick="openModal()"><i class="ph ph-plus"></i> Add Retailer</button>
+                <a href="admin_seed.html" class="btn-add" id="seedBtn" style="display:none; background:#7c3aed; border:2px dashed rgba(255,255,255,0.4);"><i class="ph ph-clock-clockwise"></i> Seed Orders ⚠️</a>
+                <a href="warehouse.html" class="btn-add" id="warehouseBtn" style="display:none; background: #0f172a;"><i class="ph ph-warehouse"></i> Warehouse Dashboard</a>
+                <a href="distributor_ranking.html" class="btn-add" id="rankingBtn" style="display:none; background: var(--brand-brown);"><i class="ph ph-chart-scatter"></i> View Performance Rankings</a>
+                <a href="national_exposure.html" class="btn-add" id="exposureBtn" style="display:none; background: var(--brand-blue);"><i class="ph ph-trend-up"></i> View National Exposure</a>
+                <a href="inventory_health.html" class="btn-add" id="inventoryBtn" style="display:none; background: var(--status-green);"><i class="ph ph-package"></i> View Inventory Health</a>
+            </div>
         </div>
+        
+        <div id="hqStatsContainer" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; display: none;">
+            <div style="background: var(--brand-lightgrey); padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid #DEDEDE;">
+                <div id="hqTotalExposure" style="font-size: 1.5rem; font-weight: bold; color: var(--brand-brown);">LKR 0</div>
+                <div style="font-size: 12px; color: #64748b; text-transform: uppercase; margin-top: 5px; font-weight: bold;">Total Active Credit Exposure</div>
+            </div>
+            <div style="background: var(--brand-lightgrey); padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid #DEDEDE;">
+                <div id="hqTotalOutstanding" style="font-size: 1.5rem; font-weight: bold; color: #eab308;">LKR 0</div>
+                <div style="font-size: 12px; color: #64748b; text-transform: uppercase; margin-top: 5px; font-weight: bold;">Total Outstanding Balance</div>
+            </div>
+        </div>
+
+        <div id="hqDashboardCanvas" style="max-width: 400px; margin: 0 auto 3rem auto; display: none;">
+            <canvas id="riskChart"></canvas>
+        </div>
+        
         <table>
             <thead>
                 <tr>
@@ -67,48 +110,204 @@
         </table>
     </div>
 
+    <!-- Add Retailer Modal -->
+    <div class="modal-overlay" id="addRetailerModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="ph ph-storefront"></i> Register New Retailer</h3>
+                <button class="modal-close" onclick="closeModal()">&#x2715;</button>
+            </div>
+
+            <div id="modalForm">
+                <div class="form-row">
+                    <div class="form-group"><label>Store Name *</label><input type="text" id="m_store"></div>
+                    <div class="form-group"><label>Owner Name</label><input type="text" id="m_owner"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Username *</label><input type="text" id="m_username" autocomplete="off"></div>
+                    <div class="form-group"><label>Password *</label><input type="password" id="m_password" autocomplete="new-password"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>District</label>
+                        <select id="m_district">
+                            <option value="Colombo">Colombo</option>
+                            <option value="Kandy">Kandy</option>
+                            <option value="Galle">Galle</option>
+                            <option value="Matara">Matara</option>
+                            <option value="Kurunegala">Kurunegala</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Business Age (Tier)</label>
+                        <select id="m_tier" onchange="renderModalHistory()">
+                            <option value="new">New (&lt;3 months)</option>
+                            <option value="standard">Standard (3m–1yr)</option>
+                            <option value="established">Established (1–5yr)</option>
+                            <option value="veteran">Veteran (5yr+)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" id="m_historyWrapper" style="display:none;">
+                    <label>Payment History (Self-Report)</label>
+                    <div style="font-size:0.75rem; color:#64748b; margin-bottom:8px;">Estimated payment delays for previous months.</div>
+                    <div class="history-grid" id="m_historyContainer"></div>
+                </div>
+                <p id="m_error" style="color:#dc2626; font-size:0.9rem; margin:0; display:none;"></p>
+                <button class="btn-submit" id="m_submitBtn" onclick="submitRetailer()"><i class="ph ph-sparkle"></i> Calculate AI Limit & Register</button>
+            </div>
+
+            <div id="modalSuccess" class="modal-success" style="display:none;">
+                <i class="ph ph-check-circle" style="font-size:3rem; color:#22c55e;"></i>
+                <p style="color:#64748b; margin: 0.5rem 0;">Retailer registered successfully!</p>
+                <div class="limit-display" id="m_limitDisplay">LKR 0</div>
+                <p style="color:#64748b; font-size:0.85rem;">Share the login credentials with the retailer.</p>
+                <button class="btn-submit" onclick="closeModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const token = localStorage.getItem('token');
-        if (!token) window.location.href = 'index.htm';
+        if (!token) window.location.href = 'index.html';
+
+        let distributorName = "Distributor";
+        let userRole = 'distributor';
+        try {
+            const tokenPayload = JSON.parse(atob(token.split('.')[1]));
+            distributorName = tokenPayload.username.charAt(0).toUpperCase() + tokenPayload.username.slice(1);
+            userRole = tokenPayload.role;
+        } catch(e) {}
+
+        if (userRole === 'hq') {
+            document.getElementById('welcomeHeader').innerHTML = `Global Risk Monitoring <span style="font-size:16px; color:#64748b; font-weight:normal;">(National Overview)</span> <span id="rowCount" style="font-size:14px; background:#63513D; color:white; padding:2px 8px; border-radius:10px; margin-left:10px;">0</span>`;
+            document.getElementById('rankingBtn').style.display = 'inline-flex';
+            document.getElementById('exposureBtn').style.display = 'inline-flex';
+            document.getElementById('inventoryBtn').style.display = 'none'; // HQ probably doesn't need distributor inventory health
+            document.getElementById('hqStatsContainer').style.display = 'grid';
+            document.getElementById('hqDashboardCanvas').style.display = 'block';
+            
+            const headerRow = document.querySelector('thead tr');
+            const distTh = document.createElement('th');
+            distTh.innerText = 'Distributor';
+            headerRow.insertBefore(distTh, headerRow.children[1]);
+        } else {
+            document.getElementById('welcomeHeader').innerHTML = `${distributorName}'s Retailers <span style="font-size:16px; color:#64748b; font-weight:normal;">(Risk Dashboard)</span> <span id="rowCount" style="font-size:14px; background:#63513D; color:white; padding:2px 8px; border-radius:10px; margin-left:10px;">0</span>`;
+            document.getElementById('inventoryBtn').style.display = 'none';
+            document.getElementById('warehouseBtn').style.display = 'inline-flex';
+            document.getElementById('addRetailerBtn').style.display = 'inline-flex';
+            document.getElementById('seedBtn').style.display = 'inline-flex';
+        }
 
         async function fetchRetailers() {
             try {
-                const res = await fetch('http://localhost:5000/api/retailers', {
+                const res = await fetch(`http://localhost:5000/api/retailers?_t=${new Date().getTime()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if (!res.ok) throw new Error('Failed to fetch');
                 const data = await res.json();
                 
+                // Sort retailers: Critical/High Risk first, then by outstanding balance
+                data.sort((a, b) => {
+                    const scoreA = (a.risk && a.risk.score !== undefined) ? a.risk.score : 0;
+                    const scoreB = (b.risk && b.risk.score !== undefined) ? b.risk.score : 0;
+                    
+                    if (scoreB !== scoreA) {
+                        return scoreB - scoreA; // Highest risk score first
+                    } else {
+                        // If risk is same, sort by outstanding balance descending
+                        const balA = parseFloat(a.outstanding_balance) || 0;
+                        const balB = parseFloat(b.outstanding_balance) || 0;
+                        return balB - balA;
+                    }
+                });
+
+                console.log('--- DASHBOARD DATA FETCHED & SORTED ---');
+                console.log('Count:', data.length);
+                
                 const table = document.getElementById('retailersTable');
                 table.innerHTML = '';
                 
+                const rowCountEl = document.getElementById('rowCount');
+                if (rowCountEl) rowCountEl.innerText = data.length;
+                
+                let lowCount = 0;
+                let medCount = 0;
+                let highCount = 0;
+                
+                let totalExposure = 0;
+                let totalOutstanding = 0;
+
+                let colspan = userRole === 'hq' ? 6 : 5;
                 if (data.length === 0) {
-                    table.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 2rem;">No retailers found. Click "Register New Retailer" to begin.</td></tr>`;
+                    table.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center; padding: 2rem;">No retailers found.</td></tr>`;
                     return;
                 }
 
-                data.forEach(r => {
-                    let badgeClass = 'badge-low';
-                    if (r.risk.label === 'Medium Risk') badgeClass = 'badge-medium';
-                    if (r.risk.label === 'High Risk') badgeClass = 'badge-high';
+                let htmlContent = '';
 
-                    table.innerHTML += `
-                        <tr onclick="window.location.href='retailer_profile.html?id=${r.id}'">
-                            <td>
-                                <div class="retailer-name">${r.store_name}</div>
-                                <div class="owner-name">${r.owner_name}</div>
-                            </td>
-                            <td class="amount">LKR ${parseFloat(r.credit_limit).toLocaleString()}</td>
-                            <td class="amount">LKR ${parseFloat(r.outstanding_balance).toLocaleString()}</td>
-                            <td>
-                                <span class="badge ${badgeClass}">${r.risk.score}/100 - ${r.risk.label}</span>
-                            </td>
-                            <td>
-                                <span style="color:#005F8C; font-weight:600; font-size:0.9rem; display:flex; align-items:center; gap:5px;">Decision Profile <i class="ph ph-arrow-right"></i></span>
-                            </td>
-                        </tr>
-                    `;
+                data.forEach(r => {
+                    try {
+                        totalExposure += parseFloat(r.credit_limit || 0) || 0;
+                        totalOutstanding += parseFloat(r.outstanding_balance || 0) || 0;
+
+                        let badgeClass = 'badge-low';
+                        const riskLabel = (r.risk && r.risk.label) ? r.risk.label : 'Unknown';
+                        const riskScore = (r.risk && r.risk.score !== undefined) ? r.risk.score : '??';
+
+                        if (riskLabel === 'Medium Risk') { badgeClass = 'badge-medium'; medCount++; }
+                        else if (riskLabel === 'High Risk') { badgeClass = 'badge-high'; highCount++; }
+                        else { lowCount++; }
+                        
+                        let distributorColHtml = '';
+                        if (userRole === 'hq') {
+                            distributorColHtml = `<td><span style="font-weight:bold; color:var(--brand-brown); border: 1px solid #DEDEDE; padding: 4px 8px; border-radius: 4px; background: #fff;">${r.distributor_username || 'Unknown'}</span></td>`;
+                        }
+
+                        htmlContent += `
+                            <tr onclick="window.location.href='retailer_profile.html?id=${r.id}'">
+                                <td>
+                                    <div class="retailer-name">${r.store_name || 'Unnamed Store'}</div>
+                                    <div class="owner-name">${r.owner_name || 'No Owner'}</div>
+                                </td>
+                                ${distributorColHtml}
+                                <td class="amount">LKR ${parseFloat(r.credit_limit || 0).toLocaleString()}</td>
+                                <td class="amount">LKR ${parseFloat(r.outstanding_balance || 0).toLocaleString()}</td>
+                                <td>
+                                    <span class="badge ${badgeClass}">${riskScore}/100 - ${riskLabel}</span>
+                                </td>
+                                <td>
+                                    <span style="color:#005F8C; font-weight:600; font-size:0.9rem; display:flex; align-items:center; gap:5px;">${userRole === 'hq' ? 'Read-Only View <i class="ph ph-eye"></i>' : 'Decision Profile <i class="ph ph-arrow-right"></i>'}</span>
+                                </td>
+                            </tr>
+                        `;
+                    } catch (rowErr) {
+                        console.error('Error processing row for retailer:', r, rowErr);
+                    }
                 });
+                
+                table.innerHTML = htmlContent;
+                console.log('Table innerHTML set. Length:', table.innerHTML.length);
+                
+                if (userRole === 'hq') {
+                    document.getElementById('hqTotalExposure').innerText = 'LKR ' + totalExposure.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                    document.getElementById('hqTotalOutstanding').innerText = 'LKR ' + totalOutstanding.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+                    if (data.length === 0) { lowCount = 1; } // Prevent empty chart display bug
+                    const ctx = document.getElementById('riskChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                            datasets: [{
+                                data: [lowCount, medCount, highCount],
+                                backgroundColor: ['#28A745', '#FFBF00', '#D70C14'],
+                                hoverOffset: 4
+                            }]
+                        },
+                        options: { plugins: { legend: { position: 'bottom' } } }
+                    });
+                }
             } catch (err) {
                 console.error(err);
                 document.getElementById('retailersTable').innerHTML = `<tr><td colspan="5" style="color:red; text-align:center;">Error loading data. Is the backend running?</td></tr>`;
@@ -117,7 +316,113 @@
 
         function logout() {
             localStorage.removeItem('token');
-            window.location.href = 'index.htm';
+            window.location.href = 'index.html';
+        }
+
+        // Add Retailer Modal Logic
+        const tierMonths = { new: 0, standard: 3, established: 6, veteran: 12 };
+
+        function openModal() {
+            document.getElementById('addRetailerModal').classList.add('active');
+            document.getElementById('modalForm').style.display = 'block';
+            document.getElementById('modalSuccess').style.display = 'none';
+            document.getElementById('m_error').style.display = 'none';
+        }
+
+        function closeModal() {
+            document.getElementById('addRetailerModal').classList.remove('active');
+            // Reset form
+            document.getElementById('m_store').value = '';
+            document.getElementById('m_owner').value = '';
+            document.getElementById('m_username').value = '';
+            document.getElementById('m_password').value = '';
+            document.getElementById('m_tier').value = 'new';
+            document.getElementById('m_historyWrapper').style.display = 'none';
+            fetchRetailers(); // Refresh table
+        }
+
+        function renderModalHistory() {
+            const tier = document.getElementById('m_tier').value;
+            const months = tierMonths[tier] || 0;
+            const container = document.getElementById('m_historyContainer');
+            const wrapper = document.getElementById('m_historyWrapper');
+            container.innerHTML = '';
+            if (months > 0) {
+                wrapper.style.display = 'block';
+                for (let i = 1; i <= months; i++) {
+                    const sel = document.createElement('select');
+                    sel.id = `mh${i}`;
+                    sel.innerHTML = `
+                        <option value="0">Month ${i}: On-Time</option>
+                        <option value="10">Month ${i}: 10 Days Late</option>
+                        <option value="15">Month ${i}: 15 Days Late</option>
+                        <option value="25">Month ${i}: 25 Days Late</option>
+                        <option value="30">Month ${i}: 30 Days Late</option>
+                        <option value="45">Month ${i}: 45+ Days Late</option>
+                    `;
+                    container.appendChild(sel);
+                }
+            } else {
+                wrapper.style.display = 'none';
+            }
+        }
+
+        async function submitRetailer() {
+            const errEl = document.getElementById('m_error');
+            const btn = document.getElementById('m_submitBtn');
+
+            const store    = (document.getElementById('m_store').value || '').trim();
+            const owner    = (document.getElementById('m_owner').value || '').trim();
+            const username = (document.getElementById('m_username').value || '').trim();
+            const password = document.getElementById('m_password').value || '';
+            const district = document.getElementById('m_district').value;
+            const tier     = document.getElementById('m_tier').value;
+
+            // Show error helper
+            function showErr(msg) {
+                errEl.textContent = msg;
+                errEl.style.display = 'block';
+                btn.innerHTML = '<i class="ph ph-sparkle"></i> Calculate AI Limit & Register';
+                btn.disabled = false;
+            }
+
+            if (!store)    return showErr('Store Name is required.');
+            if (!username) return showErr('Username is required.');
+            if (!password) return showErr('Password is required.');
+
+            const months = tierMonths[tier] || 0;
+            const history = [];
+            for (let i = 1; i <= months; i++) {
+                const s = document.getElementById('mh' + i);
+                if (s) history.push({ days_late: parseInt(s.value) || 0 });
+            }
+
+            btn.innerHTML = '<i class="ph ph-spinner"></i> Processing...';
+            btn.disabled = true;
+            errEl.style.display = 'none';
+
+            try {
+                const res = await fetch('http://localhost:5000/api/retailers/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ store_name: store, owner_name: owner, username, password, district, tier, history })
+                });
+
+                let data;
+                try { data = await res.json(); } catch(e) { return showErr('Server returned invalid response. Check backend.'); }
+
+                if (!res.ok) return showErr(data.message || 'Registration failed (status ' + res.status + ')');
+
+                document.getElementById('m_limitDisplay').textContent = 'LKR ' + parseFloat(data.assigned_limit).toLocaleString();
+                document.getElementById('modalForm').style.display = 'none';
+                document.getElementById('modalSuccess').style.display = 'block';
+
+            } catch (err) {
+                showErr('Network error: ' + err.message + '. Is the backend running on port 5000?');
+            }
         }
 
         fetchRetailers();

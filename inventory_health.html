@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Health Summary | Nestlé CreditGuard</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --brand-brown: #63513D;
+            --brand-blue: #0085C3;
+            --brand-white: #FFFFFF;
+            --brand-lightgrey: #F2F2F2;
+            --brand-darkgrey: #333333;
+            --status-green: #28A745;
+            --status-amber: #FFBF00;
+            --status-red: #D70C14;
+        }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--brand-white); color: var(--brand-darkgrey); margin: 0; padding: 0; }
+        nav { background: var(--brand-brown); display: flex; justify-content: space-between; padding: 1.2rem 3rem; color: white; align-items: center; }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn-logout { background: transparent; border: 1px solid var(--brand-white); color: white; padding: 8px 20px; border-radius: 6px; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: bold; }
+        .container { max-width: 1000px; margin: 3rem auto; padding: 0 2rem; }
+        .card { background: var(--brand-lightgrey); padding: 2rem; border-radius: 12px; border: 1px solid #DEDEDE; }
+        h2 { color: var(--brand-brown); font-size: 24px; font-weight: bold; margin-bottom: 2rem; text-align: center; }
+        .btn-back { display: inline-flex; align-items: center; gap: 8px; color: var(--status-green); text-decoration: none; font-weight: bold; margin-bottom: 1.5rem; }
+        .disclaimer { margin-top: 2rem; font-size: 13px; color: #64748b; background: #e2e8f0; padding: 1rem; border-radius: 6px; border-left: 4px solid var(--brand-blue); }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-brand" onclick="window.location.href='dashboard.html'"><i class="ph ph-shield-check"></i> Nestlé CreditGuard</div>
+        <button class="btn-logout" onclick="logout()"><i class="ph ph-sign-out"></i> Logout</button>
+    </nav>
+    <div class="container">
+        <a href="dashboard.html" class="btn-back"><i class="ph ph-arrow-left"></i> Back to Dashboard</a>
+        <h2>Distributor Inventory Health Summary</h2>
+        <div class="card">
+            <canvas id="inventoryBarChart" style="max-height: 400px;"></canvas>
+            <div id="errorMsg" style="color:red; text-align:center; display:none; margin-top: 1rem; font-weight: bold;"></div>
+            
+            <div class="disclaimer">
+                <strong><i class="ph ph-info"></i> Note:</strong> Inventory Health Score is estimated based on financial payment behavior and credit utilization. Actual stock levels may vary.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.html';
+
+        let userRole = 'distributor';
+        try {
+            userRole = JSON.parse(atob(token.split('.')[1])).role;
+        } catch(e) {}
+
+        if (userRole !== 'hq') {
+            window.location.href = 'dashboard.html';
+        } else {
+            fetchInventoryHealth();
+        }
+
+        async function fetchInventoryHealth() {
+            try {
+                const res = await fetch(`http://localhost:5000/api/inventory-health?_t=${new Date().getTime()}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!res.ok) throw new Error('Failed to fetch data from backend.');
+                const data = await res.json();
+                
+                const labels = data.map(d => d.distributor_name);
+                const scores = data.map(d => parseFloat(d.health_score));
+                
+                // Color mapping logic
+                const backgroundColors = scores.map(score => {
+                    if (score >= 70) return '#28A745'; // Green (Healthy)
+                    if (score >= 40) return '#FFBF00'; // Yellow (Warning)
+                    return '#D70C14'; // Red (Critical)
+                });
+
+                const ctxBar = document.getElementById('inventoryBarChart').getContext('2d');
+                new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Estimated Inventory Health Score (%)',
+                            data: scores,
+                            backgroundColor: backgroundColors,
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true, 
+                                max: 100,
+                                title: { display: true, text: 'Health Score (%)', font: {weight: 'bold'} }
+                            },
+                            x: {
+                                title: { display: true, text: 'Distributor Network', font: {weight: 'bold'} }
+                            }
+                        }
+                    }
+                });
+            } catch(e) {
+                console.error('Bar chart error:', e);
+                document.getElementById('errorMsg').innerText = e.message;
+                document.getElementById('errorMsg').style.display = 'block';
+                document.getElementById('inventoryBarChart').style.display = 'none';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

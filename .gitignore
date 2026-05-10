@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+.env
+.env.local
+*.log
+dist/
+build/
+.vscode/settings.json
+playwright-report/
+test-results/

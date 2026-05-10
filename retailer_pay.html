@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pay Order | Nestlé CreditGuard</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="assets/style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .payment-card {
+            background: var(--surface-color);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border-color);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            margin: 0 0 8px 0;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin: 0;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--brand-blue);
+        }
+
+        .order-details {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .order-details.visible {
+            display: block;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        .detail-row:last-child {
+            margin-bottom: 0;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border-color);
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        .detail-label {
+            color: var(--text-secondary);
+        }
+
+        .detail-value {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.paid {
+            background: var(--status-success-bg);
+            color: var(--status-success-text);
+        }
+
+        .status-badge.unpaid {
+            background: var(--status-warning-bg);
+            color: var(--status-warning-text);
+        }
+
+        .alert-message {
+            padding: 12px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .alert-message.error {
+            background: var(--status-danger-bg);
+            color: var(--status-danger-text);
+            border: 1px solid #fecaca;
+            display: flex;
+        }
+
+        .alert-message.info {
+            background: var(--status-info-bg);
+            color: var(--status-info-text);
+            border: 1px solid #bfdbfe;
+            display: flex;
+        }
+
+        .btn-pay {
+            width: 100%;
+            padding: 14px;
+            background: var(--brand-blue);
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-pay:hover {
+            background: var(--brand-blue-hover);
+        }
+
+        .btn-pay:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+        
+        .back-link {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+        
+        .back-link:hover {
+            color: var(--brand-blue);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="payment-card">
+        <div class="header">
+            <h1><i class="ph ph-credit-card"></i> Pay Order</h1>
+            <p>Paste your Order Code to instantly pay online</p>
+        </div>
+
+        <div id="alertBox" class="alert-message">
+            <i class="ph ph-warning-circle" id="alertIcon"></i>
+            <span id="alertText"></span>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="orderCodeInput" placeholder="e.g. 1042" autocomplete="off">
+            <button class="btn btn-secondary" onclick="lookupOrder()" id="lookupBtn">
+                <i class="ph ph-magnifying-glass"></i> Lookup
+            </button>
+        </div>
+
+        <div class="order-details" id="orderDetails">
+            <div class="detail-row">
+                <span class="detail-label">Order Code</span>
+                <span class="detail-value" id="dispOrderCode">—</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Order Date</span>
+                <span class="detail-value" id="dispDate">—</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Status</span>
+                <span class="detail-value" id="dispStatus">—</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Amount Due</span>
+                <span class="detail-value" id="dispAmount">—</span>
+            </div>
+        </div>
+
+        <div id="inlinePayGroup" style="display:none; gap:16px; margin-bottom: 24px;">
+            <input type="number" id="inlinePayAmount" placeholder="Amount to Pay (LKR)" style="flex:1; padding:12px 16px; border:1px solid var(--border-color); border-radius:var(--radius-md); font-size:1rem; outline:none;">
+            <button class="btn-pay" id="payBtn" onclick="processPayment()" style="width: auto; padding: 12px 24px;">
+                <i class="ph ph-check-circle"></i> Pay Now
+            </button>
+        </div>
+
+        <a href="retailer_dashboard.html" class="back-link">
+            <i class="ph ph-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API = 'http://localhost:5000';
+        const token = localStorage.getItem('token');
+        let currentOrder = null;
+
+        if (!token) {
+            window.location.href = 'index.html';
+        }
+
+        // Decode token to verify role
+        try { 
+            const decoded = JSON.parse(atob(token.split('.')[1]));
+            if (decoded.role !== 'retailer') {
+                window.location.href = 'index.html';
+            }
+        } catch(e) {
+            window.location.href = 'index.html';
+        }
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            const alertText = document.getElementById('alertText');
+            const alertIcon = document.getElementById('alertIcon');
+            
+            alertBox.className = `alert-message ${type}`;
+            alertText.textContent = message;
+            alertIcon.className = type === 'error' ? 'ph ph-warning-circle' : 'ph ph-info';
+            alertBox.style.display = 'flex';
+        }
+
+        function hideAlert() {
+            document.getElementById('alertBox').style.display = 'none';
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `toast ${type} show`;
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        async function lookupOrder() {
+            const orderCode = document.getElementById('orderCodeInput').value.trim();
+            if (!orderCode) {
+                showAlert('Please enter an Order Code.', 'error');
+                return;
+            }
+
+            hideAlert();
+            const btn = document.getElementById('lookupBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+                const res = await fetch(`${API}/api/orders/lookup-code/${orderCode}`, {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.message || 'Failed to find order');
+                }
+
+                currentOrder = data;
+                renderOrderDetails(data);
+
+            } catch (err) {
+                document.getElementById('orderDetails').classList.remove('visible');
+                document.getElementById('inlinePayGroup').style.display = 'none';
+                if (err.name === 'AbortError') {
+                    showAlert('Server not responding. Please restart the backend.', 'error');
+                } else {
+                    showAlert(err.message, 'error');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="ph ph-magnifying-glass"></i> Lookup';
+            }
+        }
+
+        function renderOrderDetails(order) {
+            document.getElementById('dispOrderCode').textContent = order.order_code;
+            document.getElementById('dispDate').textContent = new Date(order.order_date).toLocaleDateString('en-GB');
+            
+            const remaining = parseFloat(order.total_amount) - parseFloat(order.paid_amount || 0);
+            document.getElementById('dispAmount').textContent = `LKR ${remaining.toLocaleString(undefined, {minimumFractionDigits:2})}`;
+            
+            const statusBadge = document.getElementById('dispStatus');
+            const payGroup = document.getElementById('inlinePayGroup');
+
+            if (order.already_paid) {
+                statusBadge.innerHTML = `<span class="status-badge paid"><i class="ph ph-check-circle"></i> Paid</span>`;
+                showAlert('This order has already been paid.', 'info');
+                payGroup.style.display = 'none';
+            } else {
+                statusBadge.innerHTML = `<span class="status-badge unpaid"><i class="ph ph-clock"></i> ${order.status}</span>`;
+                payGroup.style.display = 'flex';
+                document.getElementById('inlinePayAmount').value = remaining;
+                document.getElementById('inlinePayAmount').max = remaining;
+                hideAlert();
+            }
+
+            document.getElementById('orderDetails').classList.add('visible');
+        }
+
+        async function processPayment() {
+            if (!currentOrder || currentOrder.already_paid) return;
+
+            const amountInput = document.getElementById('inlinePayAmount').value;
+            const amount = parseFloat(amountInput);
+            
+            if (isNaN(amount) || amount <= 0) {
+                return showAlert('Please enter a valid amount', 'error');
+            }
+
+            const btn = document.getElementById('payBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Processing...';
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+                const res = await fetch(`${API}/api/orders/lookup-code/${currentOrder.order_code}/retailer-pay`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ amount }),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.message || 'Payment failed');
+                }
+
+                showToast('Payment processed successfully!', 'success');
+                await lookupOrder();
+
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    showAlert('Server not responding. Please restart the backend.', 'error');
+                } else {
+                    showAlert(err.message, 'error');
+                }
+                btn.disabled = false;
+            } finally {
+                btn.innerHTML = '<i class="ph ph-check-circle"></i> Pay Now';
+            }
+        }
+
+        // Allow pressing Enter in input field
+        document.getElementById('orderCodeInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                lookupOrder();
+            }
+        });
+    </script>
+</body>
+</html>

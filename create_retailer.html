@@ -24,8 +24,7 @@
         .btn-submit:hover { background: #0073AA; }
         .btn-cancel { width: 100%; background: transparent; color: var(--brand-brown); padding: 14px; border: 1px solid var(--brand-brown); border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; min-height: 44px; display:flex; align-items:center; justify-content:center; gap: 8px; }
         .btn-cancel:hover { background: #F9F9F9; }
-        .history-row { display: flex; gap: 10px; }
-        .history-row > div { flex: 1; }
+        #historyContainer { display: flex; flex-direction: column; gap: 10px; max-height: 250px; overflow-y: auto; padding-right: 10px; border: 1px solid #eee; border-radius: 6px; padding: 10px; background: #fafafa;}
     </style>
 </head>
 <body>
@@ -43,7 +42,10 @@
             </div>
 
             <div class="input-group">
-                <label>District</label>
+                <label style="display:flex; justify-content:space-between; align-items:center;">
+                    District
+                    <i class="ph ph-star" id="starDistrictBtn" style="cursor:pointer; color:var(--brand-brown); font-size:1.2rem;" title="Set as Default District"></i>
+                </label>
                 <select id="district" required>
                     <option value="" disabled selected>Select a District</option>
                     <option value="Ampara">Ampara</option>
@@ -75,39 +77,19 @@
             </div>
             
             <div class="input-group">
-                <label>Automated Checking: Last 3 Months Payment History</label>
-                <div class="history-row">
-                    <div>
-                        <select id="m1" required>
-                            <option value="0">Month 1: On-Time</option>
-                            <option value="10">Month 1: 10 Days Late</option>
-                            <option value="15">Month 1: 15 Days Late</option>
-                            <option value="25">Month 1: 25 Days Late</option>
-                            <option value="30">Month 1: 30 Days Late</option>
-                            <option value="45">Month 1: 45 Days Late</option>
-                        </select>
-                    </div>
-                    <div>
-                        <select id="m2" required>
-                            <option value="0">Month 2: On-Time</option>
-                            <option value="10">Month 2: 10 Days Late</option>
-                            <option value="15">Month 2: 15 Days Late</option>
-                            <option value="25">Month 2: 25 Days Late</option>
-                            <option value="30">Month 2: 30 Days Late</option>
-                            <option value="45">Month 2: 45 Days Late</option>
-                        </select>
-                    </div>
-                    <div>
-                        <select id="m3" required>
-                            <option value="0">Month 3: On-Time</option>
-                            <option value="10">Month 3: 10 Days Late</option>
-                            <option value="15">Month 3: 15 Days Late</option>
-                            <option value="25">Month 3: 25 Days Late</option>
-                            <option value="30">Month 3: 30 Days Late</option>
-                            <option value="45">Month 3: 45 Days Late</option>
-                        </select>
-                    </div>
-                </div>
+                <label>Retailer Tier</label>
+                <select id="retailerTier" required onchange="renderHistoryRows()">
+                    <option value="" disabled selected>Select Tier Classification</option>
+                    <option value="new">New Retailer (Less than 3 months)</option>
+                    <option value="standard">Standard Retailer (3 months to 1 year)</option>
+                    <option value="established">Established Retailer (1 to 5 years)</option>
+                    <option value="veteran">Veteran Retailer (5 years and above)</option>
+                </select>
+            </div>
+
+            <div class="input-group" id="historyContainerWrapper" style="display: none;">
+                <label>Payment History (Oldest to Newest)</label>
+                <div id="historyContainer"></div>
                 <small style="color:#64748b; font-size: 0.8rem; display:block; margin-top:5px;">
                     Limits are auto-assigned in LKR based on exact days late (Multiple >25 days late auto-declines).
                 </small>
@@ -118,23 +100,189 @@
     </div>
     <script>
         const token = localStorage.getItem('token');
-        if (!token) window.location.href = 'index.htm';
+        if (!token) window.location.href = 'index.html';
+        
+        let userId = null;
+        try {
+            let base64Url = token.split('.')[1];
+            let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            const payload = JSON.parse(atob(base64));
+            userId = payload.id;
+        } catch(e) {}
+        
+        const districtSelect = document.getElementById('district');
+        const starBtn = document.getElementById('starDistrictBtn');
+        
+        function sortDistrictOptions() {
+            const placeholder = districtSelect.options[0];
+            const optionsArr = Array.from(districtSelect.options).slice(1);
+            optionsArr.sort((a, b) => a.value.localeCompare(b.value));
+            districtSelect.innerHTML = '';
+            districtSelect.appendChild(placeholder);
+            optionsArr.forEach(opt => districtSelect.appendChild(opt));
+        }
+
+        function applyPinUI(val) {
+            // First reset all to clean state
+            Array.from(districtSelect.options).forEach(opt => {
+                if (opt.value !== "") {
+                    opt.style.backgroundColor = '';
+                    opt.style.fontWeight = 'normal';
+                    opt.color = '';
+                    opt.text = opt.value; // Since value matches exact district name
+                }
+            });
+            
+            // Apply pin to target
+            const opt = Array.from(districtSelect.options).find(o => o.value === val);
+            if (opt) {
+                districtSelect.insertBefore(opt, districtSelect.options[1]);
+                opt.style.backgroundColor = '#FEF08A';
+                opt.style.fontWeight = 'bold';
+                opt.style.color = '#63513D';
+                opt.text = '⭐ ' + opt.value + ' (Pinned Default)';
+            }
+        }
+
+        function removePinUI() {
+            Array.from(districtSelect.options).forEach(opt => {
+                if (opt.value !== "") {
+                    opt.style.backgroundColor = '';
+                    opt.style.fontWeight = 'normal';
+                    opt.style.color = '';
+                    opt.text = opt.value;
+                }
+            });
+            sortDistrictOptions();
+        }
+        
+        if (userId) {
+            const savedDistrict = localStorage.getItem(`starredDistrict_${userId}`);
+            if (savedDistrict) {
+                applyPinUI(savedDistrict);
+                setTimeout(() => { 
+                    districtSelect.value = savedDistrict; 
+                    updateMainSelectBox();
+                }, 0);
+                starBtn.classList.replace('ph-star', 'ph-star-fill');
+            }
+        }
+        
+        function updateMainSelectBox() {
+            const savedDist = localStorage.getItem(`starredDistrict_${userId}`);
+            if (savedDist && savedDist === districtSelect.value) {
+                districtSelect.style.backgroundColor = '#FEF08A';
+                districtSelect.style.color = '#854D0E';
+                districtSelect.style.fontWeight = 'bold';
+                districtSelect.style.borderColor = '#EAB308';
+            } else {
+                districtSelect.style.backgroundColor = '';
+                districtSelect.style.color = '';
+                districtSelect.style.fontWeight = '';
+                districtSelect.style.borderColor = '';
+            }
+        }
+        
+        districtSelect.addEventListener('change', () => {
+            if (userId) {
+                updateMainSelectBox();
+                const savedDistrict = localStorage.getItem(`starredDistrict_${userId}`);
+                if (savedDistrict === districtSelect.value) {
+                    starBtn.classList.replace('ph-star', 'ph-star-fill');
+                } else {
+                    starBtn.classList.replace('ph-star-fill', 'ph-star');
+                }
+            }
+        });
+        
+        starBtn.addEventListener('click', () => {
+            if (!userId) return;
+            const currentVal = districtSelect.value;
+            if (!currentVal) return;
+            
+            const savedDistrict = localStorage.getItem(`starredDistrict_${userId}`);
+            if (savedDistrict === currentVal) {
+                // Remove star
+                localStorage.removeItem(`starredDistrict_${userId}`);
+                starBtn.classList.replace('ph-star-fill', 'ph-star');
+                removePinUI();
+                updateMainSelectBox();
+            } else {
+                // Add star and pin to top instantly with highlights
+                localStorage.setItem(`starredDistrict_${userId}`, currentVal);
+                starBtn.classList.replace('ph-star', 'ph-star-fill');
+                applyPinUI(currentVal);
+                updateMainSelectBox();
+            }
+        });
+
+        const tierMap = { new: 0, standard: 3, established: 6, veteran: 12 };
+
+        function renderHistoryRows() {
+            const tier = document.getElementById('retailerTier').value;
+            const months = tierMap[tier];
+            const container = document.getElementById('historyContainer');
+            const wrapper = document.getElementById('historyContainerWrapper');
+            
+            container.innerHTML = '';
+            
+            if (months > 0) {
+                wrapper.style.display = 'block';
+                for (let i = 1; i <= months; i++) {
+                    const row = document.createElement('div');
+                    row.innerHTML = `
+                        <select id="m${i}" required style="margin-bottom: 5px;">
+                            <option value="0">Month ${i}: On-Time</option>
+                            <option value="10">Month ${i}: 10 Days Late</option>
+                            <option value="15">Month ${i}: 15 Days Late</option>
+                            <option value="25">Month ${i}: 25 Days Late</option>
+                            <option value="30">Month ${i}: 30 Days Late</option>
+                            <option value="45">Month ${i}: 45 Days Late</option>
+                        </select>
+                    `;
+                    container.appendChild(row);
+                }
+            } else {
+                wrapper.style.display = 'none';
+            }
+        }
 
         document.getElementById('createForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            
+            const tier = document.getElementById('retailerTier').value;
+            if(!tier) { alert("Please select a tier"); return; }
+            const months = tierMap[tier];
+            const history = [];
+            
+            if (months > 0) {
+                for (let i = 1; i <= months; i++) {
+                    const selectEl = document.getElementById(`m${i}`);
+                    if (!selectEl) return;
+                    history.push({ days_late: parseInt(selectEl.value) });
+                }
+            }
+
+            const storeName = document.getElementById('storeName').value.trim();
+            const ownerName = document.getElementById('ownerName').value.trim();
+
+            if (!storeName || !ownerName) {
+                alert("Store Name and Owner Name are required.");
+                return;
+            }
+
+            const payload = {
+                store_name: storeName,
+                owner_name: ownerName,
+                district: document.getElementById('district').value,
+                tier: tier,
+                history: history
+            };
+
             const btn = document.querySelector('.btn-submit');
             btn.innerText = 'Calculating AI Limit...';
 
-            const payload = {
-                store_name: document.getElementById('storeName').value,
-                owner_name: document.getElementById('ownerName').value,
-                district: document.getElementById('district').value,
-                history: [
-                    { days_late: parseInt(document.getElementById('m1').value) },
-                    { days_late: parseInt(document.getElementById('m2').value) },
-                    { days_late: parseInt(document.getElementById('m3').value) }
-                ]
-            };
+            console.log('Submitting Retailer Payload:', payload);
 
             try {
                 const response = await fetch('http://localhost:5000/api/retailers', {

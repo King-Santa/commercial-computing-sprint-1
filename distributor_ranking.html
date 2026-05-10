@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distributor Performance Ranking | Nestlé CreditGuard</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --brand-brown: #63513D;
+            --brand-blue: #0085C3;
+            --brand-white: #FFFFFF;
+            --brand-lightgrey: #F2F2F2;
+            --brand-darkgrey: #333333;
+            --status-green: #28A745;
+            --status-amber: #FFBF00;
+            --status-red: #D70C14;
+        }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--brand-white); color: var(--brand-darkgrey); margin: 0; padding: 0; }
+        nav { background: var(--brand-brown); display: flex; justify-content: space-between; padding: 1.2rem 3rem; color: white; align-items: center; }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn-logout { background: transparent; border: 1px solid var(--brand-white); color: white; padding: 8px 20px; border-radius: 6px; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: bold; }
+        .container { max-width: 1000px; margin: 3rem auto; padding: 0 2rem; }
+        .card { background: var(--brand-lightgrey); padding: 2rem; border-radius: 12px; border: 1px solid #DEDEDE; }
+        h2 { color: var(--brand-brown); font-size: 24px; font-weight: bold; margin-bottom: 2rem; text-align: center; }
+        .btn-back { display: inline-flex; align-items: center; gap: 8px; color: var(--brand-blue); text-decoration: none; font-weight: bold; margin-bottom: 1.5rem; }
+        
+        table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--brand-lightgrey); border-radius: 8px; overflow: hidden; margin-top: 20px; }
+        th { background: #EAEAEA; padding: 1.2rem; text-align: left; font-weight: bold; color: var(--brand-darkgrey); border-bottom: 1px solid #DEDEDE; font-size: 14px; text-transform: uppercase; }
+        td { padding: 1.2rem; border-bottom: 1px solid #DEDEDE; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #E5E5E5; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-brand" onclick="window.location.href='dashboard.html'"><i class="ph ph-shield-check"></i> Nestlé CreditGuard</div>
+        <button class="btn-logout" onclick="logout()"><i class="ph ph-sign-out"></i> Logout</button>
+    </nav>
+    <div class="container">
+        <a href="dashboard.html" class="btn-back"><i class="ph ph-arrow-left"></i> Back to Dashboard</a>
+        <h2>Distributor Ranking (Volume vs. Speed)</h2>
+        <div class="card">
+            <canvas id="scatterChart"></canvas>
+            <div id="errorMsg" style="color:red; text-align:center; display:none; margin-top: 1rem; font-weight: bold;"></div>
+        </div>
+
+        <div id="badRetailersSection" style="display:none; margin-top: 3rem;">
+            <h2 id="badRetailersTitle" style="text-align: left; font-size: 20px;">High Risk Retailers</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Retailer Store</th>
+                        <th>Outstanding Balance</th>
+                        <th>Risk Score</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="badRetailersBody">
+                    <tr><td colspan="4" style="text-align:center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.html';
+
+        let userRole = 'distributor';
+        try {
+            userRole = JSON.parse(atob(token.split('.')[1])).role;
+        } catch(e) {}
+
+        // Frontend UX Security Check
+        // The backend 403 on /api/distributor-performance remains the true security layer.
+        if (userRole !== 'hq') {
+            window.location.href = 'dashboard.html';
+        } else {
+            fetchDistributorPerformance();
+        }
+
+        async function fetchDistributorPerformance() {
+            try {
+                const res = await fetch(`http://localhost:5000/api/distributor-performance?_t=${new Date().getTime()}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!res.ok) {
+                    throw new Error(res.status === 403 ? 'Forbidden: Access Denied. You do not have HQ privileges.' : 'Failed to fetch data from backend.');
+                }
+                
+                const data = await res.json();
+                
+                const scatterData = data.map(d => ({
+                    x: parseFloat(d.total_volume),
+                    y: parseFloat(d.avg_days_late),
+                    distributorName: d.distributor_name
+                }));
+
+                const ctxScatter = document.getElementById('scatterChart').getContext('2d');
+                new Chart(ctxScatter, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Distributors',
+                            data: scatterData,
+                            backgroundColor: '#D70C14', // Red to highlight risk visually
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        }]
+                    },
+                    options: {
+                        onClick: async (event, elements) => {
+                            if (elements.length > 0) {
+                                const index = elements[0].index;
+                                const distributorData = scatterData[index];
+                                await loadBadRetailers(distributorData.distributorName);
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const point = context.raw;
+                                        return `${point.distributorName}: Volume LKR ${point.x.toLocaleString()}, ${point.y.toFixed(1)} Days Late (Click to view risks)`;
+                                    }
+                                }
+                            },
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: {
+                                title: { display: true, text: 'Total Order Volume (LKR)', font: {weight: 'bold'} },
+                                beginAtZero: true
+                            },
+                            y: {
+                                title: { display: true, text: 'Avg Payment Speed (Days Late)', font: {weight: 'bold'} },
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            } catch(e) {
+                console.error('Scatter plot error:', e);
+                document.getElementById('errorMsg').innerText = e.message;
+                document.getElementById('errorMsg').style.display = 'block';
+                document.getElementById('scatterChart').style.display = 'none';
+            }
+        }
+
+        async function loadBadRetailers(distributorName) {
+            document.getElementById('badRetailersSection').style.display = 'block';
+            document.getElementById('badRetailersTitle').innerText = `High/Medium Risk Retailers for ${distributorName}`;
+            const tbody = document.getElementById('badRetailersBody');
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Loading...</td></tr>';
+            
+            try {
+                const res = await fetch(`http://localhost:5000/api/retailers?_t=${new Date().getTime()}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error('Failed to fetch retailers');
+                
+                const allRetailers = await res.json();
+                
+                // Filter for this distributor AND bad performance (Medium/High Risk)
+                const badRetailers = allRetailers.filter(r => 
+                    r.distributor_username === distributorName && 
+                    r.risk && (r.risk.label === 'High Risk' || r.risk.label === 'Medium Risk')
+                );
+                
+                if (badRetailers.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:2rem;">All retailers for this distributor are performing well!</td></tr>';
+                    return;
+                }
+                
+                // Sort by risk score descending
+                badRetailers.sort((a, b) => b.risk.score - a.risk.score);
+                
+                let html = '';
+                badRetailers.forEach(r => {
+                    const badgeClass = r.risk.label === 'High Risk' ? 'background: #D70C14; color: white;' : 'background: #FFBF00; color: #333;';
+                    html += `<tr>
+                        <td><strong>${r.store_name}</strong><br><span style="font-size:12px; color:#666;">${r.owner_name || 'N/A'}</span></td>
+                        <td>LKR ${parseFloat(r.outstanding_balance || 0).toLocaleString()}</td>
+                        <td><span style="padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 12px; ${badgeClass}">${r.risk.score}/100 - ${r.risk.label}</span></td>
+                        <td><a href="retailer_profile.html?id=${r.id}" style="color:#0085C3; font-weight:bold; text-decoration:none;">View Profile &rarr;</a></td>
+                    </tr>`;
+                });
+                
+                tbody.innerHTML = html;
+                
+                // Scroll down to table smoothly
+                document.getElementById('badRetailersSection').scrollIntoView({ behavior: 'smooth' });
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">Error loading retailers.</td></tr>';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

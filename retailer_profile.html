@@ -21,8 +21,8 @@
         .nav-brand { font-size: 1.5rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; }
         .container { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
         
-        .card { background: var(--brand-white); padding: 2rem; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); border: 1px solid var(--brand-lightgrey); }
-        .card-title { font-size: 22px; font-weight: bold; margin-top: 0; margin-bottom: 1.5rem; color: var(--brand-brown); border-bottom: 2px solid var(--brand-lightgrey); padding-bottom: 10px; }
+        .card { background: var(--brand-white); padding: 2rem; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); border: 1px solid #EAEAEA; }
+        .card-title { font-size: 20px; font-weight: 800; margin-top: 0; margin-bottom: 1.5rem; color: var(--brand-darkgrey); border-bottom: 2px solid var(--brand-lightgrey); padding-bottom: 12px; }
         
         .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
         .stat-box { background: var(--brand-lightgrey); padding: 1.5rem; border-radius: 8px; text-align: center; }
@@ -83,61 +83,53 @@
                     <div class="stat-box">
                         <div class="val" id="outBalance" style="color: #eab308;">LKR 0</div>
                         <div class="lbl">Outstanding Balance</div>
+                        <button id="warnBtn" onclick="sendWarning()" style="background:var(--status-red); font-size:12px; padding: 6px 12px; min-height: auto; margin-top:10px; display:none;"><i class="ph ph-warning"></i> Send Warning</button>
                     </div>
                 </div>
-            </div>
-
-            <div class="card">
-                <h3 class="card-title">Pending Limit Requests</h3>
-                <div id="requestsArea">
-                    <p>No pending requests.</p>
-                </div>
-                
-                <div style="margin-top: 1.5rem; border-top: 1px solid #f1f5f9; padding-top: 1.5rem;">
-                    <h4>Distributor Action: Create Request</h4>
-                    <form id="requestForm" style="display:flex; gap:10px;">
-                        <input type="number" id="newReqAmount" placeholder="New Total Limit (LKR)" required style="flex:1;">
-                        <button type="submit">Submit Request</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Column -->
-        <div>
-            <div class="card" style="margin-bottom: 2rem;">
-                <h3 class="card-title">Log New Payment</h3>
-                <form id="paymentForm">
-                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                        <div class="form-group" style="flex:1;">
-                            <label>Amount Paid (LKR)</label>
-                            <input type="number" id="payAmount" step="1000" required placeholder="0">
-                        </div>
-                        <div class="form-group" style="flex:1;">
-                            <label>Due Date</label>
-                            <input type="date" id="dueDate" required>
-                        </div>
-                        <div class="form-group" style="flex:1;">
-                            <label>Date Paid</label>
-                            <input type="date" id="paidDate" required>
-                        </div>
-                    </div>
-                    <button type="submit" style="width: 100%;"><i class="ph ph-receipt"></i> Record Payment</button>
-                </form>
             </div>
 
             <div class="card">
                 <h3 class="card-title">Payment History Ledger</h3>
                 <ul class="history-list" id="paymentHistory">
-                    <li>Loading history...</li>
+                    <li><p style="color:#64748b; font-size:0.9rem;">Loading history...</p></li>
                 </ul>
             </div>
+        </div>
+
+        <!-- Right Column -->
+        <div>            <div class="card" style="margin-bottom: 2rem;">
+                <h3 class="card-title">Order History</h3>
+                <div id="orderHistoryArea">
+                    <p style="color:#64748b; font-size:0.9rem;">Loading orders...</p>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom: 2rem;">
+                <h3 class="card-title">Retailer Payment Declarations</h3>
+                <div id="declarationsArea">
+                    <p style="color:#64748b; font-size:0.9rem;">Loading declarations...</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Items Modal -->
+    <div id="itemsModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(4px);">
+        <div style="background:var(--brand-white); border-radius:12px; max-width:600px; width:100%; padding:2rem; position:relative; box-shadow: 0 10px 40px rgba(0,0,0,0.2);">
+            <button onclick="closeItemsModal()" style="position:absolute; top:15px; right:15px; background:transparent; color:#333; min-height:auto; padding:5px; border:none; cursor:pointer;"><i class="ph ph-x" style="font-size:24px;"></i></button>
+            <div id="itemsModalContent">Loading...</div>
         </div>
     </div>
 
     <script>
         const token = localStorage.getItem('token');
-        if (!token) window.location.href = 'index.htm';
+        if (!token) window.location.href = 'index.html';
+
+        let userRole = 'distributor';
+        try {
+            userRole = JSON.parse(atob(token.split('.')[1])).role;
+        } catch(e) {}
 
         const params = new URLSearchParams(window.location.search);
         const retailerId = params.get('id');
@@ -159,6 +151,10 @@
                 
                 document.getElementById('creditLimit').innerText = 'LKR ' + parseFloat(data.retailer.credit_limit).toLocaleString();
                 document.getElementById('outBalance').innerText = 'LKR ' + parseFloat(data.retailer.outstanding_balance).toLocaleString();
+                
+                if (userRole === 'distributor' && parseFloat(data.retailer.outstanding_balance) > 0) {
+                    document.getElementById('warnBtn').style.display = 'inline-flex';
+                }
                 
                 // Risk Engine
                 const risk = data.retailer.risk;
@@ -193,27 +189,94 @@
                     </li>`;
                 });
 
-                // Requests UI
-                const reqArea = document.getElementById('requestsArea');
-                const pending = data.requests.filter(r => r.status === 'pending');
-                if(pending.length === 0) {
-                    reqArea.innerHTML = '<p style="color:#64748b; font-size:0.9rem;">No pending requests.</p>';
+                // Orders UI
+                const oArea = document.getElementById('orderHistoryArea');
+                if (data.orders.length === 0) {
+                    oArea.innerHTML = '<p style="color:#64748b; font-size:0.9rem;">No orders placed yet.</p>';
                 } else {
-                    let html = '<table><tr><th>Req Limit</th><th>Date</th><th>Action</th></tr>';
-                    pending.forEach(r => {
-                        const d = new Date(r.request_date).toLocaleDateString();
+                    let html = `<table><tr><th>Order #</th><th>Payment Progress</th><th>Due Date</th><th>Status</th><th>Action</th></tr>`;
+                    data.orders.forEach(o => {
+                        const d = new Date(o.order_date).toLocaleDateString('en-GB');
+                        const due = new Date(o.due_date).toLocaleDateString('en-GB');
+                        
+                        const statusBadgeHtml = {
+                            unpaid: `<span style="background:var(--status-amber); color:#000; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; text-transform:uppercase;">Unpaid</span>`,
+                            partial: `<span style="background:#0dcaf0; color:#fff; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; text-transform:uppercase;">Partial</span>`,
+                            paid: `<span style="background:var(--status-green); color:#fff; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; text-transform:uppercase;">Paid</span>`,
+                            overdue: `<span style="background:var(--status-red); color:#fff; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; text-transform:uppercase;">Overdue</span>`
+                        }[o.computed_status] || `<span style="background:#ccc; color:#000; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; text-transform:uppercase;">${o.computed_status}</span>`;
+                        
+                        const total = parseFloat(o.total_amount);
+                        const paid = parseFloat(o.paid_amount || 0);
+                        const progressPct = Math.min(100, Math.max(0, (paid / total) * 100));
+                        
+                        const progressHtml = `
+                            <div style="font-size: 13px; font-weight: bold; color: var(--brand-darkgrey); margin-bottom: 4px;">
+                                LKR ${paid.toLocaleString()} / LKR ${total.toLocaleString()}
+                            </div>
+                            <div style="width: 100%; height: 6px; background-color: var(--brand-lightgrey); border-radius: 99px; overflow: hidden; margin-top: 0;">
+                                <div style="height: 100%; width: ${progressPct}%; background-color: ${o.computed_status === 'overdue' ? 'var(--status-red)' : 'var(--brand-blue)'}; border-radius: 99px;"></div>
+                            </div>
+                        `;
+
+                        let actionsHtml = `<button onclick="viewOrderItems(${o.id})" class="btn-secondary" style="padding:4px 8px; font-size:12px; min-height:30px; margin-right:5px;"><i class="ph ph-list-magnifying-glass"></i> View</button>`;
+                        
+                        // Add automated payment button for unpaid/partial/overdue orders
+                        if (o.status !== 'paid' && userRole !== 'hq') {
+                            actionsHtml += `<button onclick="markOrderPaid(${o.id})" style="background:var(--status-green); padding:4px 8px; font-size:12px; min-height:30px;"><i class="ph ph-check-circle"></i> Mark Paid</button>`;
+                        }
+
                         html += `<tr>
-                            <td><b>LKR ${parseFloat(r.requested_amount).toLocaleString()}</b></td>
-                            <td>${d}</td>
-                            <td>
-                                <button onclick="decideRequest(${r.id}, 'approved', ${r.requested_amount})" class="btn-secondary" style="padding: 5px 10px; font-size:12px; min-height: 36px;">Approve</button>
-                                <button onclick="decideRequest(${r.id}, 'rejected')" class="btn-reject" style="padding: 5px 10px; font-size:12px; min-height: 36px;">Reject</button>
-                            </td>
+                            <td><b>#${o.order_code || o.id}</b><br><span style="font-size:11px;color:#64748b;">Placed: ${d}</span></td>
+                            <td style="min-width: 150px;">${progressHtml}</td>
+                            <td><b style="color:#64748b;">${due}</b></td>
+                            <td>${statusBadgeHtml}</td>
+                            <td>${actionsHtml}</td>
                         </tr>`;
                     });
-                    html += '</table>';
-                    reqArea.innerHTML = html;
+                    html += `</table>`;
+                    oArea.innerHTML = html;
                 }
+
+
+                // Declarations UI
+                try {
+                    const decRes = await fetch(`http://localhost:5000/api/retailers/${retailerId}/payment-declarations`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const decs = await decRes.json();
+                    const decArea = document.getElementById('declarationsArea');
+                    
+                    if(decs.length === 0) {
+                        decArea.innerHTML = '<p style="color:#64748b; font-size:0.9rem;">No payments declared by retailer.</p>';
+                    } else {
+                        let html = `<table><tr><th>Date</th><th>Amount</th><th>Status</th>${userRole !== 'hq' ? '<th>Action</th>' : ''}</tr>`;
+                        decs.forEach(d => {
+                            const date = new Date(d.declared_date).toLocaleDateString();
+                            const statusColor = d.status === 'approved' ? 'var(--status-green)' : (d.status === 'rejected' ? 'var(--status-red)' : '#92400e');
+                            
+                            html += `<tr>
+                                <td>${date}</td>
+                                <td><b>LKR ${parseFloat(d.amount).toLocaleString()}</b></td>
+                                <td><b style="color:${statusColor};text-transform:uppercase;font-size:11px;">${d.status}</b></td>`;
+                                
+                            if(userRole !== 'hq') {
+                                if(d.status === 'pending') {
+                                    html += `<td>
+                                        <button onclick="decideDeclaration(${d.id}, 'approve')" style="background:var(--status-green); padding:4px 8px; font-size:12px; min-height:30px;"><i class="ph ph-check"></i> Approve</button>
+                                        <button onclick="decideDeclaration(${d.id}, 'reject')" class="btn-reject" style="padding:4px 8px; font-size:12px; min-height:30px;"><i class="ph ph-x"></i> Reject</button>
+                                    </td>`;
+                                } else {
+                                    html += `<td>-</td>`;
+                                }
+                            }
+                            html += `</tr>`;
+                        });
+                        html += `</table>`;
+                        decArea.innerHTML = html;
+                    }
+                } catch(e) {}
+
 
             } catch (err) {
                 console.error(err);
@@ -221,41 +284,87 @@
             }
         }
 
-        // Logic to Handle Payment
-        document.getElementById('paymentForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const payload = {
-                amount: document.getElementById('payAmount').value,
-                due_date: document.getElementById('dueDate').value,
-                paid_date: document.getElementById('paidDate').value
-            };
-            await fetch(`http://localhost:5000/api/retailers/${retailerId}/payments`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                body: JSON.stringify(payload)
-            });
-            window.location.reload();
-        });
+        // Logic to Mark Order as Paid Automatically
+        async function markOrderPaid(orderId) {
+            if(!confirm("Are you sure you want to mark this order as paid? This will automatically adjust the retailer's balance and payment history.")) return;
+            try {
+                const res = await fetch(`http://localhost:5000/api/orders/${orderId}/pay`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if(!res.ok) throw new Error(data.message);
+                window.location.reload();
+            } catch (err) {
+                alert(err.message || 'Payment failed');
+            }
+        }
 
-        // Logic to Create Request
-        document.getElementById('requestForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            await fetch(`http://localhost:5000/api/retailers/${retailerId}/credit-requests`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                body: JSON.stringify({ requested_amount: document.getElementById('newReqAmount').value })
-            });
-            window.location.reload();
-        });
+        // Logic to Send Warning
+        async function sendWarning() {
+            if(!confirm("Send an urgent payment warning to this retailer?")) return;
+            try {
+                const res = await fetch(`http://localhost:5000/api/retailers/${retailerId}/warn`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if(!res.ok) throw new Error('Failed to send warning');
+                alert('Warning sent successfully!');
+            } catch (err) {
+                alert(err.message);
+            }
+        }
 
-        // Logic to Approve/Reject
-        async function decideRequest(reqId, status, newLimit = null) {
-            await fetch(`http://localhost:5000/api/credit-requests/${reqId}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                body: JSON.stringify({ status, new_limit: newLimit })
-            });
-            window.location.reload();
+        // Logic to Approve/Reject Declaration
+        async function decideDeclaration(decId, action) {
+            if(!confirm(`Are you sure you want to ${action} this payment declaration?`)) return;
+            try {
+                const res = await fetch(`http://localhost:5000/api/payment-declarations/${decId}/${action}`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if(!res.ok) throw new Error('Failed to process declaration');
+                window.location.reload();
+            } catch(e) {
+                alert(e.message);
+            }
+        }
+
+
+        async function viewOrderItems(orderId) {
+            try {
+                const res = await fetch(`http://localhost:5000/api/orders/${orderId}/items`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const items = await res.json();
+                
+                let html = `<h2 style="margin-top:0; color:var(--brand-brown); border-bottom: 2px solid var(--brand-lightgrey); padding-bottom: 10px; margin-bottom: 1.5rem;">Items in Order #${orderId}</h2>`;
+                if(items.length === 0) {
+                    html += `<p>No items found.</p>`;
+                } else {
+                    html += `<div style="max-height: 400px; overflow-y: auto;">`;
+                    html += `<table><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr>`;
+                    items.forEach(i => {
+                        html += `<tr>
+                            <td><b>${i.product_name}</b><br><span style="font-size:11px;color:#64748b;">${i.category}</span></td>
+                            <td>${i.quantity}</td>
+                            <td>LKR ${parseFloat(i.unit_price).toLocaleString()}</td>
+                            <td><b>LKR ${parseFloat(i.subtotal).toLocaleString()}</b></td>
+                        </tr>`;
+                    });
+                    html += `</table></div>`;
+                }
+                
+                document.getElementById('itemsModalContent').innerHTML = html;
+                document.getElementById('itemsModal').style.display = 'flex';
+                
+            } catch (err) {
+                alert('Failed to load order items');
+            }
+        }
+        
+        function closeItemsModal() {
+            document.getElementById('itemsModal').style.display = 'none';
         }
 
         loadProfile();

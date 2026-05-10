@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse & Inventory Management | Nestlé CreditGuard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="assets/style.css">
+    <style>
+        /* Enterprise Light Mode / Bento Box Layout overrides */
+        body {
+            background-color: #f8fafc; /* Very light slate-grey background */
+            color: #0f172a;
+        }
+
+        .top-header {
+            background-color: var(--brand-brown);
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            grid-template-rows: auto auto;
+            gap: 20px;
+            padding: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .bento-box {
+            background-color: #ffffff; /* Crisp white floating card */
+            border-radius: var(--radius-lg);
+            border: 1px solid #e2e8f0;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        .bento-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 12px;
+        }
+
+        .bento-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Inventory Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th {
+            color: #64748b;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+        td {
+            font-size: 0.95rem;
+        }
+
+        /* Health Badges */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge.healthy { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge.warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge.critical { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        /* Finishing First Alert */
+        .alert-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .alert-item {
+            background: #fef2f2;
+            border-left: 4px solid #ef4444;
+            padding: 12px;
+            border-radius: 0 8px 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .alert-item .product-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .alert-item .days-left {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ef4444;
+        }
+
+        /* Allocation Toggle */
+        .allocation-panel {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(0, 133, 195, 0.05) 0%, rgba(248, 250, 252, 1) 100%);
+            border: 1px solid rgba(0, 133, 195, 0.2);
+        }
+
+        .btn-allocate {
+            background-color: var(--brand-blue);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+        .btn-allocate:hover {
+            background-color: #006b9d;
+        }
+        
+        .nav-link {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        .nav-link:hover { color: white; }
+
+    </style>
+</head>
+<body>
+
+    <header class="top-header">
+        <div style="display: flex; align-items: center; gap: 24px;">
+            <div class="page-title"><i class="ph ph-warehouse"></i> Warehouse Dashboard</div>
+            <a href="dashboard.html" class="nav-link"><i class="ph ph-arrow-left"></i> Back to HQ</a>
+        </div>
+        <div class="user-profile" onclick="logout()">
+            <div class="avatar"><i class="ph ph-user"></i></div>
+            <span>Log Out</span>
+        </div>
+    </header>
+
+    <div class="bento-grid">
+        
+        <!-- Allocation Panel (Full Width) -->
+        <div class="bento-box allocation-panel">
+            <div>
+                <h3 style="margin: 0 0 8px 0; color: #0f172a;">Pending Orders vs. Available Stock</h3>
+                <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                    Intelligent Stock Allocation identifies supply gaps and prioritizes fulfillment for high-velocity, low-risk retailers.
+                </p>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <a href="allocation_matrix.html" style="text-decoration: none; background: white; border: 1px solid #e2e8f0; color: #475569; padding: 12px 24px; border-radius: var(--radius-md); font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" onmouseover="this.style.borderColor='#cbd5e1'" onmouseout="this.style.borderColor='#e2e8f0'">
+                    <i class="ph ph-graph"></i> View Matrix
+                </a>
+                <button class="btn-allocate" onclick="triggerSmartAllocate()" id="allocateBtn">
+                    <i class="ph ph-magic-wand"></i> Smart Allocate
+                </button>
+            </div>
+        </div>
+
+        <!-- Inventory Table -->
+        <div class="bento-box">
+            <div class="bento-header">
+                <div class="bento-title"><i class="ph ph-list-dashes"></i> Master Inventory</div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product Name</th>
+                        <th>Stock on Hand</th>
+                        <th>Pending Demand</th>
+                        <th>Batch Expiry</th>
+                        <th>Health Status</th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryTable">
+                    <tr><td colspan="5" style="text-align: center; color: #64748b;">Loading inventory data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Finishing First Alert -->
+        <div class="bento-box">
+            <div class="bento-header">
+                <div class="bento-title" style="color: #ef4444;"><i class="ph ph-warning-circle"></i> Finishing First Alert</div>
+            </div>
+            <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 16px;">
+                Products with the lowest 'Days of Cover' based on current demand velocity.
+            </p>
+            <div class="alert-list" id="alertList">
+                <div style="text-align: center; color: #64748b; font-size: 0.85rem;">Calculating velocity...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast" style="background: #10b981; color: white; position: fixed; bottom: 20px; right: 20px; padding: 12px 24px; border-radius: 8px; font-weight: 500; display: none; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.3);"></div>
+
+    <script>
+        const API = 'http://localhost:5000';
+        const token = localStorage.getItem('token');
+
+        if (!token) window.location.href = 'index.html';
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 4000);
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = 'index.html';
+        }
+
+        async function loadWarehouseData() {
+            try {
+                const res = await fetch(`${API}/api/warehouse/inventory`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!res.ok) {
+                    if (res.status === 403) {
+                        alert("Unauthorized. Only Distributors can view the Warehouse.");
+                        window.location.href = "dashboard.html";
+                        return;
+                    }
+                    throw new Error('Failed to load data');
+                }
+
+                const data = await res.json();
+                renderInventory(data);
+                renderAlerts(data);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('inventoryTable').innerHTML = `<tr><td colspan="5" style="color:#ef4444; text-align:center;">Error loading inventory. Check connection.</td></tr>`;
+            }
+        }
+
+        function renderInventory(data) {
+            const tbody = document.getElementById('inventoryTable');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8;">No inventory records found.</td></tr>`;
+                return;
+            }
+
+            data.forEach(item => {
+                const expiry = new Date(item.batch_expiry).toLocaleDateString('en-GB');
+                const badgeClass = item.health_status.toLowerCase();
+                
+                // Highlight row if pending > stock
+                const isShortage = item.pending_qty > item.stock_on_hand;
+                const shortageStyle = isShortage ? 'background: rgba(245, 158, 11, 0.05);' : '';
+                
+                tbody.innerHTML += `
+                    <tr style="${shortageStyle}">
+                        <td style="font-weight: 500;">
+                            ${item.name}
+                            ${isShortage ? '<i class="ph ph-warning" style="color:#fbbf24; margin-left:4px;" title="Shortage Risk"></i>' : ''}
+                        </td>
+                        <td>${item.stock_on_hand} units</td>
+                        <td style="${isShortage ? 'color:#fbbf24; font-weight:600;' : 'color:#94a3b8;'}">${item.pending_qty} units</td>
+                        <td style="color:#94a3b8;">${expiry}</td>
+                        <td><span class="badge ${badgeClass}">${item.health_status}</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderAlerts(data) {
+            const alertList = document.getElementById('alertList');
+            alertList.innerHTML = '';
+
+            // Sort by days of cover (lowest first)
+            const criticalItems = data
+                .filter(item => item.days_of_cover < 14)
+                .sort((a, b) => a.days_of_cover - b.days_of_cover)
+                .slice(0, 5); // Top 5 alerts
+
+            if (criticalItems.length === 0) {
+                alertList.innerHTML = `<div style="text-align:center; color:#10b981; padding:20px 0;"><i class="ph ph-check-circle" style="font-size:2rem; margin-bottom:8px;"></i><br>All stock levels healthy.</div>`;
+                return;
+            }
+
+            criticalItems.forEach(item => {
+                alertList.innerHTML += `
+                    <div class="alert-item">
+                        <div class="product-info">
+                            <span style="font-weight: 600; font-size: 0.95rem; color: #0f172a;">${item.name}</span>
+                            <span style="font-size: 0.8rem; color: #ef4444;">Velocity: ${item.daily_demand}/day</span>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="days-left">${item.days_of_cover}</div>
+                            <div style="font-size: 0.7rem; color: #ef4444; text-transform: uppercase; font-weight: 600;">Days Left</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        async function triggerSmartAllocate() {
+            const btn = document.getElementById('allocateBtn');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Allocating...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`${API}/api/warehouse/smart-allocate`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                
+                showToast(data.message);
+                
+                // Reload data to reflect changes
+                setTimeout(() => {
+                    loadWarehouseData();
+                    btn.innerHTML = originalHTML;
+                    btn.disabled = false;
+                }, 1500);
+
+            } catch (err) {
+                alert("Failed to allocate stock.");
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            }
+        }
+
+        // Initialize
+        loadWarehouseData();
+    </script>
+</body>
+</html>

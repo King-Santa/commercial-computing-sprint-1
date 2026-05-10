@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Allocation Matrix | Nestlé CreditGuard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="assets/style.css">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            color: #334155;
+            margin: 0;
+        }
+
+        .top-header {
+            background-color: #ffffff;
+            color: #0f172a;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .header-left h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            margin: 0;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-btn {
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+            transition: color 0.2s;
+        }
+        .back-btn:hover { color: #0f172a; }
+
+        .matrix-container {
+            max-width: 1400px;
+            margin: 32px auto;
+            padding: 0 24px;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        /* Retailer Card Styling */
+        .retailer-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 24px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .retailer-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.07);
+        }
+
+        /* Card Header */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .store-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .risk-metric {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        /* Health & Growth Badge */
+        .health-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid transparent;
+        }
+        
+        .health-badge.healthy {
+            background: #ecfdf5;
+            color: #047857;
+            border-color: #a7f3d0;
+        }
+        .health-badge.warning {
+            background: #fffbeb;
+            color: #b45309;
+            border-color: #fde68a;
+        }
+        .health-badge.critical {
+            background: #fef2f2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+
+        /* Status Ribbon */
+        .status-ribbon {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+        
+        .status-ribbon.flow-priority {
+            background: linear-gradient(135deg, #0085C3 0%, #006b9d 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 133, 195, 0.2);
+        }
+
+        .status-ribbon.flow-capped {
+            background: #f8fafc;
+            color: #64748b;
+            border: 1px dashed #cbd5e1;
+        }
+
+        /* Stock Affinity Breakdown */
+        .affinity-container {
+            border-top: 1px solid #f1f5f9;
+            padding-top: 16px;
+        }
+
+        .section-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .affinity-item {
+            margin-bottom: 16px;
+        }
+
+        .affinity-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+
+        .product-name { font-weight: 600; color: #334155; }
+        .qty-label { font-family: monospace; font-weight: 500; color: #64748b; }
+
+        /* Dynamic Allocation Bars */
+        .bar-track {
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bar-allocated {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            border-radius: 6px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* The "Slashed" effect for capped allocations */
+        .bar-track.capped-bar .bar-allocated {
+            background: repeating-linear-gradient(
+              45deg,
+              #f59e0b,
+              #f59e0b 10px,
+              #fbbf24 10px,
+              #fbbf24 20px
+            );
+        }
+
+        .slash-marker {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ef4444;
+            z-index: 5;
+            display: none;
+        }
+
+        .bar-track.capped-bar .slash-marker {
+            display: block;
+        }
+
+        .slash-marker::after {
+            content: 'CAP';
+            position: absolute;
+            top: -14px;
+            left: -10px;
+            font-size: 0.6rem;
+            font-weight: 800;
+            color: #ef4444;
+        }
+
+        /* Animations */
+        @keyframes pulse-soft {
+            0% { opacity: 0.8; }
+            50% { opacity: 1; }
+            100% { opacity: 0.8; }
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse-soft 2s infinite;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header class="top-header">
+        <div class="header-left">
+            <a href="warehouse.html" class="back-btn"><i class="ph ph-arrow-left"></i> Warehouse Console</a>
+            <h1><i class="ph ph-graph" style="color: #0085C3;"></i> Dynamic Allocation Matrix</h1>
+        </div>
+        <div style="font-size: 0.85rem; color: #64748b; display: flex; align-items: center; gap: 8px;">
+            <div class="pulse-dot"></div> Real-time Channel Liquidity Engine
+        </div>
+    </header>
+
+    <div class="matrix-container">
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px;">
+            <div>
+                <p style="margin: 0; color: #64748b; font-size: 0.95rem;">
+                    Explicitly correlating <strong>Retailer Credit Integrity</strong> with <strong>Warehouse Fulfillment Ranking</strong>.
+                </p>
+            </div>
+            <!-- Top Recommendation Banner -->
+            <div id="recBanner" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px; display: none; box-shadow: 0 4px 6px rgba(16, 185, 129, 0.1);">
+                <div style="font-size: 0.75rem; font-weight: 800; color: #047857; letter-spacing: 1px; text-transform: uppercase; display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+                    <i class="ph ph-star-fill"></i> Recommended for Excess Supply
+                </div>
+                <div id="recTargetList" style="font-size: 0.9rem; font-weight: 600; color: #065f46; display: flex; flex-direction: column; gap: 4px;"></div>
+            </div>
+        </div>
+
+        <div id="loading" style="text-align: center; padding: 50px; color: #64748b;">
+            <i class="ph ph-circle-notch ph-spin" style="font-size: 2rem;"></i>
+            <p>Processing multi-variant allocation algorithms...</p>
+        </div>
+
+        <div class="matrix-grid" id="matrixGrid">
+            <!-- Dynamic Cards Injected Here -->
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000';
+        const token = localStorage.getItem('token');
+
+        if (!token) window.location.href = 'index.html';
+
+        async function loadMatrix() {
+            try {
+                const response = await fetch(`${API}/api/warehouse/allocation-matrix`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) throw new Error("Access Denied");
+
+                const data = await response.json();
+                renderGrid(data);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('matrixGrid').innerHTML = `
+                    <div style="grid-column: 1/-1; text-align:center; color:#ef4444; padding:40px;">
+                        Failed to connect to the Allocation Engine. Ensure distributor authentication is valid.
+                    </div>`;
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function renderGrid(data) {
+            const container = document.getElementById('matrixGrid');
+            container.innerHTML = '';
+
+            // GENERATE RECOMMENDATION LIST FOR TOP-TIER
+            const recommendations = data
+                .filter(r => r.health_score >= 70)
+                .sort((a, b) => b.health_score - a.health_score)
+                .slice(0, 2);
+
+            const banner = document.getElementById('recBanner');
+            const list = document.getElementById('recTargetList');
+            
+            if (recommendations.length > 0) {
+                banner.style.display = 'block';
+                list.innerHTML = recommendations.map(r => `
+                    <div style="display:flex; align-items:center; justify-content:space-between;">
+                        <span>• ${r.store_name}</span>
+                        <span style="background:#047857; color:white; padding:2px 6px; border-radius:4px; font-size:0.7rem;">Score ${Math.round(r.health_score)}</span>
+                    </div>
+                `).join('');
+            }
+
+            if (data.length === 0) {
+                container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:#64748b;">No retailer profiles found in your network.</div>';
+                return;
+            }
+
+            data.forEach(retailer => {
+                // Determine visual classes
+                let badgeClass = 'healthy';
+                let badgeIcon = 'ph-trend-up';
+                if (retailer.health_score < 40) { badgeClass = 'critical'; badgeIcon = 'ph-warning-circle'; }
+                else if (retailer.health_score < 75) { badgeClass = 'warning'; badgeIcon = 'ph-shield-warning'; }
+
+                const isPriority = retailer.flow_status === 'Priority Flow';
+                const ribbonClass = isPriority ? 'flow-priority' : 'flow-capped';
+                const ribbonIcon = isPriority ? 'ph-lightning' : 'ph-lock-key';
+                const capPercent = retailer.allocation_cap_pct;
+
+                let affinityHTML = '';
+                
+                retailer.affinity.forEach(item => {
+                    // Calculate true fill percentage relative to visual track
+                    // If not capped, fills 100% based on allocated_qty logic.
+                    // If capped, we visualize the intended fill vs the hard line.
+                    
+                    const fillPct = Math.min(100, (item.allocated_qty / item.requested_qty) * 100);
+                    const isActuallyCapped = fillPct < 100;
+
+                    affinityHTML += `
+                        <div class="affinity-item">
+                            <div class="affinity-meta">
+                                <span class="product-name">${item.product_name}</span>
+                                <span class="qty-label">${item.allocated_qty} / ${item.requested_qty} units</span>
+                            </div>
+                            <div class="bar-track ${isActuallyCapped ? 'capped-bar' : ''}">
+                                <div class="slash-marker" style="left: ${fillPct}%;"></div>
+                                <div class="bar-allocated" style="width: ${fillPct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML += `
+                    <div class="retailer-card">
+                        <div class="card-header">
+                            <div>
+                                <div class="store-title">${retailer.store_name}</div>
+                                <div class="risk-metric">Profile: ${retailer.risk_label}</div>
+                            </div>
+                            <div class="health-badge ${badgeClass}">
+                                <i class="ph ${badgeIcon}"></i> Health & Growth: ${Math.round(retailer.health_score)}
+                            </div>
+                        </div>
+
+                        <div class="status-ribbon ${ribbonClass}">
+                            <i class="ph ${ribbonIcon}"></i>
+                            <span>${retailer.flow_status} ${!isPriority ? '(' + capPercent + '%)' : ''}</span>
+                        </div>
+
+                        <div class="affinity-container">
+                            <div class="section-label">
+                                <span>Stock Affinity Distribution</span>
+                                <i class="ph ph-funnel"></i>
+                            </div>
+                            ${affinityHTML}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Kickstart
+        loadMatrix();
+    </script>
+</body>
+</html>

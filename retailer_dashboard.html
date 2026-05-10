@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retailer Dashboard | Nestlé CreditGuard</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="assets/style.css">
+    <style>
+        /* Product Catalog Grid */
+        #catalogPanel {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 20px;
+        }
+        .product-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-sm);
+        }
+        .product-category {
+            font-size: 0.75rem;
+            color: var(--brand-blue);
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .product-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+        .product-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            flex: 1;
+        }
+        .product-footer { display: flex; justify-content: space-between; align-items: center; }
+        .product-price { font-weight: 700; font-size: 1.1rem; color: var(--text-primary); }
+        .product-stock { font-size: 0.75rem; color: var(--text-secondary); }
+        .btn-add-cart {
+            background: var(--brand-blue);
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 8px 14px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex; align-items: center; gap: 5px;
+            transition: background 0.15s;
+            margin-top: 10px;
+            width: 100%;
+            justify-content: center;
+        }
+        .btn-add-cart:hover { background: var(--brand-blue-hover); }
+        .btn-add-cart:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        /* CART SIDEBAR */
+        .cart-overlay {
+            position: fixed; inset: 0;
+            background: rgba(15, 23, 42, 0.4);
+            z-index: 200;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s;
+        }
+        .cart-overlay.open { opacity: 1; pointer-events: all; }
+        .cart-panel {
+            position: fixed; top: 0; right: -420px; width: 420px; height: 100vh;
+            background: var(--surface-color);
+            z-index: 201;
+            box-shadow: -8px 0 40px rgba(0,0,0,0.15);
+            transition: right 0.3s cubic-bezier(0.4,0,0.2,1);
+            display: flex; flex-direction: column;
+        }
+        .cart-panel.open { right: 0; }
+        .cart-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .cart-header h3 { font-size: 1.25rem; font-weight: 600; color: var(--text-primary); display:flex; align-items:center; gap:8px;}
+        .btn-close-cart { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-secondary); }
+        .cart-items { flex: 1; overflow-y: auto; padding: 16px 24px; }
+        .cart-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 0; border-bottom: 1px solid var(--border-color);
+        }
+        .cart-item:last-child { border-bottom: none; }
+        .cart-item-name { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; }
+        .cart-item-price { font-size: 0.85rem; color: var(--text-secondary); }
+        .cart-qty {
+            display: flex; align-items: center; gap: 12px;
+        }
+        .qty-btn { width: 28px; height: 28px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-color); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+        .qty-num { font-weight: 600; min-width: 24px; text-align: center; }
+        .cart-item-total { font-weight: 700; color: var(--text-primary); font-size: 1rem; }
+        .cart-footer { padding: 24px; border-top: 1px solid var(--border-color); background: var(--bg-color); }
+        .cart-total-line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem; }
+        .cart-total-line.big { font-weight: 700; font-size: 1.25rem; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color); }
+        .due-info {
+            background: var(--status-warning-bg);
+            border: 1px solid #fde68a;
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+            margin: 16px 0;
+            font-size: 0.85rem;
+            color: var(--status-warning-text);
+            display: flex; align-items: center; gap: 8px;
+            font-weight: 500;
+        }
+        .btn-checkout {
+            width: 100%; padding: 14px; background: var(--brand-blue); color: white; border: none;
+            border-radius: var(--radius-md); font-size: 1rem; font-weight: 600;
+            cursor: pointer; transition: background 0.15s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-checkout:hover { background: var(--brand-blue-hover); }
+        .btn-checkout:disabled { background: #cbd5e1; cursor: not-allowed; }
+        .empty-cart { text-align: center; padding: 48px 16px; color: var(--text-secondary); }
+        
+        .due-soon { color: var(--status-danger-text); font-weight: 600; }
+        .due-ok { color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="ph ph-shield-check"></i> CreditGuard
+            </div>
+            <div class="sidebar-nav">
+                <!-- Using .tab for JS logic compatibility -->
+                <a class="nav-item tab active" onclick="switchTab('catalog')">
+                    <i class="ph ph-package"></i> Product Catalog
+                </a>
+                <a class="nav-item tab" onclick="switchTab('orders')">
+                    <i class="ph ph-receipt"></i> My Orders
+                </a>
+                <a class="nav-item tab" onclick="switchTab('payments')">
+                    <i class="ph ph-money"></i> Payments
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="page-title" style="margin-bottom:0;" id="storeName">Loading...</div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="toggleCart()">
+                        <i class="ph ph-shopping-cart" style="font-size: 1.25rem;"></i> Cart
+                        <span class="badge badge-danger" id="cartBadge" style="margin-left: 8px; font-size: 0.75rem;">0</span>
+                    </button>
+                    <div class="user-profile" onclick="logout()">
+                        <div class="avatar"><i class="ph ph-user"></i></div>
+                        <span style="font-size: 0.875rem;">Log Out</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="dashboard-container">
+                
+                <div id="warningBanner" style="display:none; background-color: #fef2f2; border: 1px solid #ef4444; color: #b91c1c; padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); align-items: center; gap: 1rem;">
+                    <i class="ph ph-warning-octagon" style="font-size: 2rem; color: #ef4444;"></i>
+                    <div>
+                        <h4 style="margin: 0 0 0.5rem 0; font-size: 1.1rem; color: #991b1b;">URGENT: Payment Warning from Distributor</h4>
+                        <p style="margin: 0; font-size: 0.95rem;">Your distributor has issued an immediate warning regarding your outstanding balance. Please settle your overdue payments immediately to avoid account suspension.</p>
+                    </div>
+                </div>
+
+                <!-- Credit Summary Grid -->
+                <div class="summary-grid" id="creditBar">
+                    <div class="card stat-card">
+                        <div class="stat-label">Credit Limit</div>
+                        <div class="stat-value" id="creditLimit">—</div>
+                        <div class="text-muted mt-4" style="font-size:0.8rem;">Total approved credit</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Available Credit</div>
+                        <div class="stat-value text-success" id="availableCredit">—</div>
+                        <div class="text-muted mt-4" style="font-size:0.8rem;">Ready to use</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Outstanding Balance</div>
+                        <div class="stat-value text-danger" id="outstandingBal">—</div>
+                        <div class="text-muted mt-4" style="font-size:0.8rem;">Amount owed</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Next Payment Due</div>
+                        <div class="stat-value" id="nextDue">—</div>
+                        <div class="text-muted mt-4" style="font-size:0.8rem;" id="nextDueSub">Loading...</div>
+                    </div>
+                </div>
+
+                <!-- Predictive "Magic Cart" Banner -->
+                <div id="magicCartBanner" style="display:none; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 20px; margin-bottom: 2rem; flex-direction: column; gap: 12px; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);">
+                    <div style="display:flex; align-items: center; gap: 16px; width: 100%;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: white; display:flex; align-items:center; justify-content:center; font-size:1.2rem; color: #3b82f6; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                            <i class="ph ph-magic-wand"></i>
+                        </div>
+                        <div style="flex: 1;">
+                            <h4 style="margin: 0; color: #1e3a8a; font-size: 0.95rem; font-weight: 700;">Predictive Replenishment Ready</h4>
+                            <p style="margin: 0; font-size: 0.8rem; color: #1e40af;" id="magicCartText">Ready to load...</p>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn" onclick="toggleMagicHistory()" style="background:white; color:#2563eb; border:1px solid #bfdbfe; display:flex; align-items:center; gap:6px; padding: 6px 12px; border-radius: 6px; font-size:0.85rem; cursor:pointer; font-weight:600;">
+                                <i class="ph ph-list-bullets"></i> View Details
+                            </button>
+                            <button class="btn btn-primary" onclick="loadMagicCartIntoOrder()" style="background:#2563eb; display:flex; align-items:center; gap:8px; white-space:nowrap; padding: 6px 14px; border-radius: 6px; color: white; border: none; cursor: pointer; font-size:0.85rem; font-weight: 600;">
+                                <i class="ph ph-shopping-cart-simple"></i> Add Basket
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Expandable History Listing -->
+                    <div id="magicHistoryList" style="display:none; background:rgba(255,255,255,0.6); border-radius:8px; padding:12px; border:1px solid #bfdbfe;">
+                        <div style="font-size:0.75rem; font-weight:700; color:#1e40af; text-transform:uppercase; margin-bottom:8px;">Historical Basket Contents:</div>
+                        <div id="historyItemsContainer" style="display:flex; flex-direction:column; gap:6px; font-size:0.85rem; color:#1e3a8a;">
+                            <!-- Loaded dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catalog Panel -->
+                <div id="catalogPanel">
+                    <div style="text-align:center;padding:3rem;color:var(--text-secondary);grid-column:1/-1;">Loading products...</div>
+                </div>
+
+                <!-- Orders Panel -->
+                <div id="ordersPanel" style="display:none;" class="card">
+                    <div class="card-header">
+                        <div class="card-title">My Orders</div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Order Code</th>
+                                    <th>Date Placed</th>
+                                    <th>Payment Progress</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTable">
+                                <tr><td colspan="5" style="text-align:center;padding:2rem;">Loading orders...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Payments Panel -->
+                <div id="paymentsPanel" style="display:none;">
+                    
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <div class="card-title">Pay Individual Order</div>
+                        </div>
+                        <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:1rem;">Type or paste your 4-digit Order Code (e.g. 1042) to look up and instantly pay.</p>
+                        <div style="position: relative; margin-bottom: 16px;">
+                            <input type="text" id="payOrderCode" placeholder="Order Code" oninput="checkAutoLookup()" autocomplete="off" style="width:100%; padding:12px 16px; border:1px solid var(--border-color); border-radius:var(--radius-md); font-size:1rem; outline:none; font-family:'Inter', sans-serif;">
+                            <i class="ph ph-spinner ph-spin" id="lookupSpinner" style="position:absolute; right:16px; top:14px; font-size:1.2rem; color:var(--brand-blue); display:none;"></i>
+                            
+                            <!-- Dropdown Menu -->
+                            <div id="inlineDropdown" style="display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; background:var(--surface-color); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:0 10px 25px rgba(0,0,0,0.1); z-index:100; padding:16px; overflow:hidden;">
+                                <div id="inlineOrderDetails" style="margin-bottom: 16px;"></div>
+                                <div id="inlinePayGroup" style="display:none; gap:12px;">
+                                    <input type="number" id="inlinePayAmount" placeholder="Amount (LKR)" style="flex:1; padding:10px 14px; border:1px solid var(--border-color); border-radius:var(--radius-md); font-size:0.95rem; outline:none;">
+                                    <button id="inlinePayBtn" onclick="payInlineOrder()" class="btn btn-primary" style="white-space:nowrap; padding:10px 20px;">Pay Now</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Overlay -->
+    <div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+    <div class="cart-panel" id="cartPanel">
+        <div class="cart-header">
+            <h3><i class="ph ph-shopping-cart"></i> Your Cart</h3>
+            <button class="btn-close-cart" onclick="toggleCart()"><i class="ph ph-x"></i></button>
+        </div>
+        <div class="cart-items" id="cartItems">
+            <div class="empty-cart"><i class="ph ph-shopping-cart" style="font-size:3rem;display:block;margin-bottom:12px;opacity:0.3;"></i>Your cart is empty</div>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total-line"><span>Subtotal</span><span id="cartSubtotal">LKR 0.00</span></div>
+            <div class="due-info" id="dueInfo">
+                <i class="ph ph-info"></i>
+                <span id="dueInfoText">Loading due date info...</span>
+            </div>
+            <div class="cart-total-line big"><span>Total</span><span id="cartTotal">LKR 0.00</span></div>
+            <button class="btn-checkout" id="btnCheckout" onclick="checkout()" disabled>
+                <i class="ph ph-check-circle"></i> Place Order on Credit
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.html';
+
+        let retailerData = null;
+        let cart = {}; // { product_id: { product, qty } }
+        let paymentDueDays = 30;
+
+        // Decode token
+        let decoded = {};
+        try { decoded = JSON.parse(atob(token.split('.')[1])); } catch(e) {}
+        if (decoded.role !== 'retailer') {
+            window.location.href = 'index.html';
+        }
+
+        const API = 'http://localhost:5000';
+
+        async function init() {
+            await Promise.all([loadDashboard(), loadProducts(), loadPredictiveBasket()]);
+        }
+
+        let predictiveItems = [];
+
+        async function loadPredictiveBasket() {
+            try {
+                const res = await fetch(`${API}/api/retailer/predictive-basket`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                
+                if (res.ok && data.length > 0) {
+                    predictiveItems = data;
+                    const totalItems = data.length;
+                    const banner = document.getElementById('magicCartBanner');
+                    const text = document.getElementById('magicCartText');
+                    
+                    text.textContent = `Repopulate your last order of ${totalItems} standard products.`;
+                    banner.style.display = 'flex';
+
+                    // Pre-populate the history dropdown contents
+                    const historyBox = document.getElementById('historyItemsContainer');
+                    historyBox.innerHTML = data.map(item => `
+                        <div style="display:flex; justify-content:space-between; padding: 4px 0; border-bottom:1px dotted #bfdbfe;">
+                            <span><i class="ph ph-package" style="opacity:0.7;"></i> ${item.name}</span>
+                            <strong style="color:#1e3a8a;">x${item.suggested_qty}</strong>
+                        </div>
+                    `).join('');
+                }
+            } catch (err) {
+                console.log("Silent suppression: History not enough for predictive basket.");
+            }
+        }
+
+        function toggleMagicHistory() {
+            const el = document.getElementById('magicHistoryList');
+            const isHidden = el.style.display === 'none';
+            el.style.display = isHidden ? 'block' : 'none';
+        }
+
+        function loadMagicCartIntoOrder() {
+            if (!predictiveItems || predictiveItems.length === 0) return;
+
+            let addedCount = 0;
+            predictiveItems.forEach(item => {
+                const qty = parseInt(item.suggested_qty) || 1;
+                const productFormatted = {
+                    id: item.product_id,
+                    name: item.name,
+                    price: item.price,
+                    category: item.category
+                };
+
+                if (cart[item.product_id]) {
+                    // We won't overwrite, just add difference or let standard stacking happen
+                    cart[item.product_id].qty = Math.max(cart[item.product_id].qty, qty);
+                } else {
+                    cart[item.product_id] = { product: productFormatted, qty: qty };
+                }
+                addedCount++;
+            });
+
+            updateCartUI();
+            toggleCart(); // Pop open the sidebar to show they are added
+            showToast(`Magic Cart populated with ${addedCount} standard items!`, 'success');
+        }
+
+        async function loadDashboard() {
+            try {
+                const res = await fetch(`${API}/api/retailer/dashboard`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message);
+
+                retailerData = data;
+                paymentDueDays = data.retailer.payment_due_days || 30;
+
+                document.getElementById('storeName').textContent = data.retailer.store_name;
+
+                const limit = parseFloat(data.retailer.credit_limit);
+                const outstanding = parseFloat(data.retailer.outstanding_balance);
+                const available = limit - outstanding;
+
+                document.getElementById('creditLimit').textContent = 'LKR ' + limit.toLocaleString();
+                document.getElementById('availableCredit').textContent = 'LKR ' + available.toLocaleString();
+                document.getElementById('outstandingBal').textContent = 'LKR ' + outstanding.toLocaleString();
+
+                // Check for warning
+                if (data.retailer.last_warning_sent) {
+                    const warningDate = new Date(data.retailer.last_warning_sent);
+                    const daysSinceWarning = (new Date() - warningDate) / (1000 * 60 * 60 * 24);
+                    if (daysSinceWarning <= 7 && outstanding > 0) {
+                        document.getElementById('warningBanner').style.display = 'flex';
+                    } else {
+                        document.getElementById('warningBanner').style.display = 'none';
+                    }
+                }
+
+                // Due info text
+                const predictedDate = new Date();
+                predictedDate.setDate(predictedDate.getDate() + paymentDueDays);
+                const dateStr = predictedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                
+                document.getElementById('dueInfoText').textContent =
+                    `Payment will be due on ${dateStr} (${paymentDueDays} days from today)`;
+
+                if (data.next_due_order) {
+                    const due = new Date(data.next_due_order.due_date);
+                    const days = Math.ceil((due - new Date()) / 86400000);
+                    document.getElementById('nextDue').textContent = due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                    document.getElementById('nextDueSub').textContent = days > 0 ? `In ${days} day${days !== 1 ? 's' : ''}` : 'Due today / overdue';
+                    document.getElementById('nextDue').className = days <= 3 ? 'stat-value danger' : 'stat-value warning';
+                } else {
+                    // Show predicted date for future orders if no current debt
+                    document.getElementById('nextDue').textContent = dateStr;
+                    document.getElementById('nextDue').className = 'stat-value primary';
+                    document.getElementById('nextDueSub').textContent = `Estimated due for new orders`;
+                }
+
+                renderOrders(data.orders);
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function loadProducts() {
+            try {
+                const res = await fetch(`${API}/api/products`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const products = await res.json();
+                renderCatalog(products);
+            } catch (err) {
+                document.getElementById('catalogPanel').innerHTML = '<p style="color:red;padding:2rem;">Failed to load products.</p>';
+            }
+        }
+
+        let currentInlineOrder = null;
+        let lookupTimeout;
+
+        function checkAutoLookup() {
+            const code = document.getElementById('payOrderCode').value.trim();
+            document.getElementById('inlineDropdown').style.display = 'none';
+            if (code.length === 4) {
+                clearTimeout(lookupTimeout);
+                lookupTimeout = setTimeout(() => {
+                    lookupOrderCode();
+                }, 300);
+            }
+        }
+
+        async function lookupOrderCode() {
+            const code = document.getElementById('payOrderCode').value.trim();
+            if (!code || code.length !== 4) return;
+
+            const spinner = document.getElementById('lookupSpinner');
+            spinner.style.display = 'block';
+
+            try {
+                const res = await fetch(`${API}/api/orders/lookup-code/${code}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                
+                if (!res.ok) throw new Error(data.message || 'Failed to find order');
+
+                currentInlineOrder = data;
+                
+                const remaining = parseFloat(data.total_amount) - parseFloat(data.paid_amount || 0);
+                
+                let detailsHtml = `
+                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                        <span style="color:var(--text-secondary);">Date:</span>
+                        <strong>${new Date(data.order_date).toLocaleDateString('en-GB')}</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                        <span style="color:var(--text-secondary);">Status:</span>
+                        <strong>${data.already_paid ? 'PAID' : data.status.toUpperCase()}</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; border-top:1px dashed var(--border-color); padding-top:8px; margin-top:8px;">
+                        <span style="color:var(--text-secondary);">Amount Due:</span>
+                        <strong>LKR ${remaining.toLocaleString(undefined, {minimumFractionDigits:2})}</strong>
+                    </div>
+                `;
+                
+                document.getElementById('inlineOrderDetails').innerHTML = detailsHtml;
+                document.getElementById('inlineDropdown').style.display = 'block';
+                
+                const payGroup = document.getElementById('inlinePayGroup');
+                if (data.already_paid) {
+                    payGroup.style.display = 'none';
+                    showToast('This order is already paid.', 'success');
+                } else {
+                    payGroup.style.display = 'flex';
+                    document.getElementById('inlinePayAmount').value = remaining; // Default to full amount
+                    document.getElementById('inlinePayAmount').max = remaining;
+                }
+            } catch (err) {
+                document.getElementById('inlineDropdown').style.display = 'none';
+                showToast(err.message, 'error');
+            } finally {
+                spinner.style.display = 'none';
+            }
+        }
+
+        async function payInlineOrder() {
+            if (!currentInlineOrder || currentInlineOrder.already_paid) return;
+
+            const amountInput = document.getElementById('inlinePayAmount').value;
+            const amount = parseFloat(amountInput);
+            
+            if (isNaN(amount) || amount <= 0) {
+                return showToast('Please enter a valid amount', 'error');
+            }
+
+            const btn = document.getElementById('inlinePayBtn');
+            btn.disabled = true;
+            btn.innerHTML = 'Processing...';
+
+            try {
+                const res = await fetch(`${API}/api/orders/lookup-code/${currentInlineOrder.order_code}/retailer-pay`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ amount })
+                });
+                const data = await res.json();
+
+                if (!res.ok) throw new Error(data.message || 'Payment failed');
+
+                showToast('Payment processed successfully!', 'success');
+                
+                // Refresh dashboard stats and clear form
+                document.getElementById('payOrderCode').value = '';
+                document.getElementById('inlinePayAmount').value = '';
+                document.getElementById('inlineDropdown').style.display = 'none';
+                currentInlineOrder = null;
+                
+                await loadDashboard();
+            } catch (err) {
+                showToast(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Pay Now';
+            }
+        }
+
+        function renderCatalog(products) {
+            const el = document.getElementById('catalogPanel');
+            if (!products.length) {
+                el.innerHTML = '<p style="color:var(--muted);padding:2rem;">No products available.</p>';
+                return;
+            }
+            el.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <div class="product-category">${p.category}</div>
+                    <div class="product-name">${p.name}</div>
+                    <div class="product-desc">${p.description || 'No description'}</div>
+                    <div class="product-footer">
+                        <div>
+                            <div class="product-price">LKR ${parseFloat(p.price).toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:10px;">
+                        <input type="number" id="qty_${p.id}" value="1" min="1" style="width: 70px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; font-family: 'DM Sans', sans-serif; text-align: center; background: rgba(255,255,255,0.5); color: var(--dark); font-weight:600;">
+                        <button class="btn-add-cart" style="margin-top:0;" onclick='addToCartWithQty(${JSON.stringify(p).replace(/'/g,"&apos;")})'>
+                            <i class="ph ph-plus"></i> Add
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderOrders(orders) {
+            const tbody = document.getElementById('ordersTable');
+            if (!orders || !orders.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--muted);">No orders yet. Browse the catalog to place your first order!</td></tr>';
+                return;
+            }
+            tbody.innerHTML = orders.map(o => {
+                const status = o.computed_status || o.status;
+                const dueDate = new Date(o.due_date);
+                const days = Math.ceil((dueDate - new Date()) / 86400000);
+                const dueClass = days <= 3 && ['unpaid', 'partial'].includes(status) ? 'due-soon' : 'due-ok';
+                const dueTxt = status === 'paid' ? '—' : dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                
+                const statusBadge = {
+                    unpaid: `<span class="badge badge-warning"><i class="ph ph-clock"></i> Unpaid</span>`,
+                    partial: `<span class="badge badge-info"><i class="ph ph-arrows-in"></i> Partial</span>`,
+                    paid: `<span class="badge badge-success"><i class="ph ph-check-circle"></i> Paid</span>`,
+                    overdue: `<span class="badge badge-danger"><i class="ph ph-warning"></i> Overdue</span>`
+                }[status] || status;
+
+                const total = parseFloat(o.total_amount);
+                const paid = parseFloat(o.paid_amount || 0);
+                const progressPct = Math.min(100, Math.max(0, (paid / total) * 100));
+                
+                const progressHtml = `
+                    <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">
+                        LKR ${paid.toLocaleString()} / LKR ${total.toLocaleString()}
+                    </div>
+                    <div class="progress-container" style="height: 6px; margin-top: 0;">
+                        <div class="progress-bar ${status === 'overdue' ? 'danger' : ''}" style="width: ${progressPct}%"></div>
+                    </div>
+                `;
+
+                return `<tr>
+                    <td><strong>${o.order_code || '#' + o.id}</strong></td>
+                    <td>${new Date(o.order_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                    <td style="min-width: 180px;">${progressHtml}</td>
+                    <td class="${dueClass}">${dueTxt}${days > 0 && ['unpaid', 'partial'].includes(status) ? `<br><small>in ${days} days</small>` : ''}</td>
+                    <td>${statusBadge}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function addToCartWithQty(product) {
+            const qtyInput = document.getElementById(`qty_${product.id}`);
+            const qty = parseInt(qtyInput.value) || 1;
+
+            if (qty <= 0) return;
+
+            if (cart[product.id]) {
+                cart[product.id].qty += qty;
+            } else {
+                cart[product.id] = { product, qty: qty };
+            }
+            
+            // reset input
+            qtyInput.value = 1;
+            
+            updateCartUI();
+            showToast(`${qty}x ${product.name} added to cart`, 'success');
+        }
+
+        function updateCartUI() {
+            const items = Object.values(cart);
+            const totalQty = items.reduce((s, i) => s + i.qty, 0);
+            const totalAmt = items.reduce((s, i) => s + i.qty * i.product.price, 0);
+
+            document.getElementById('cartBadge').textContent = totalQty;
+            document.getElementById('cartSubtotal').textContent = 'LKR ' + totalAmt.toLocaleString(undefined, {minimumFractionDigits:2});
+            document.getElementById('cartTotal').textContent = 'LKR ' + totalAmt.toLocaleString(undefined, {minimumFractionDigits:2});
+
+            let canCheckout = items.length > 0;
+
+            if (retailerData) {
+                const limit = parseFloat(retailerData.retailer.credit_limit);
+                const outstanding = parseFloat(retailerData.retailer.outstanding_balance);
+                const baseAvailable = limit - outstanding;
+                const newAvailable = baseAvailable - totalAmt;
+                
+                const availEl = document.getElementById('availableCredit');
+                availEl.textContent = 'LKR ' + newAvailable.toLocaleString(undefined, {minimumFractionDigits:2});
+                
+                if (newAvailable < 0) {
+                    availEl.className = 'credit-value red';
+                    canCheckout = false;
+                } else {
+                    availEl.className = 'credit-value green';
+                }
+            }
+
+            const checkoutBtn = document.getElementById('btnCheckout');
+            checkoutBtn.disabled = !canCheckout;
+
+            if (items.length === 0) {
+                document.getElementById('cartItems').innerHTML = '<div class="empty-cart"><i class="ph ph-shopping-cart" style="font-size:2rem;display:block;margin-bottom:8px;opacity:0.3;"></i>Your cart is empty</div>';
+                return;
+            }
+
+            document.getElementById('cartItems').innerHTML = items.map(({product, qty}) => `
+                <div class="cart-item">
+                    <div>
+                        <div class="cart-item-name">${product.name}</div>
+                        <div class="cart-item-price">LKR ${parseFloat(product.price).toLocaleString()} each</div>
+                    </div>
+                    <div class="cart-qty">
+                        <button class="qty-btn" onclick="changeQty(${product.id}, -1)">−</button>
+                        <span class="qty-num">${qty}</span>
+                        <button class="qty-btn" onclick="changeQty(${product.id}, 1)">+</button>
+                    </div>
+                    <div class="cart-item-total">LKR ${(qty * product.price).toLocaleString(undefined, {minimumFractionDigits:2})}</div>
+                </div>
+            `).join('');
+        }
+
+        function changeQty(product_id, delta) {
+            if (!cart[product_id]) return;
+            cart[product_id].qty += delta;
+            if (cart[product_id].qty <= 0) delete cart[product_id];
+            updateCartUI();
+        }
+
+        function toggleCart() {
+            document.getElementById('cartPanel').classList.toggle('open');
+            document.getElementById('cartOverlay').classList.toggle('open');
+        }
+
+        async function checkout() {
+            const items = Object.values(cart).map(({product, qty}) => ({ product_id: product.id, quantity: qty }));
+            if (!items.length) return;
+
+            document.getElementById('btnCheckout').disabled = true;
+            document.getElementById('btnCheckout').innerHTML = '<i class="ph ph-spinner"></i> Processing...';
+
+            try {
+                const res = await fetch(`${API}/api/orders`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    cart = {};
+                    updateCartUI();
+                    toggleCart();
+                    showToast(`Order #${data.order_id} placed! Due in ${data.payment_due_days} days.`, 'success');
+                    await loadDashboard();
+                    switchTab('orders');
+                } else {
+                    showToast(data.message || 'Order failed', 'error');
+                }
+            } catch (err) {
+                showToast('Server error. Try again.', 'error');
+            } finally {
+                document.getElementById('btnCheckout').disabled = false;
+                document.getElementById('btnCheckout').innerHTML = '<i class="ph ph-check-circle"></i> Place Order on Credit';
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach((t, i) => {
+                t.classList.toggle('active', ['catalog','orders','payments'][i] === tab);
+            });
+            document.getElementById('catalogPanel').style.display = tab === 'catalog' ? 'grid' : 'none';
+            document.getElementById('ordersPanel').style.display = tab === 'orders' ? 'block' : 'none';
+            document.getElementById('paymentsPanel').style.display = tab === 'payments' ? 'block' : 'none';
+            if(tab === 'payments') loadDeclarations();
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `toast ${type} show`;
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = 'index.html';
+        }
+
+        init();
+    </script>
+</body>
+</html>
