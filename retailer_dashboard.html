@@ -354,9 +354,12 @@
                     // Pre-populate the history dropdown contents
                     const historyBox = document.getElementById('historyItemsContainer');
                     historyBox.innerHTML = data.map(item => `
-                        <div style="display:flex; justify-content:space-between; padding: 4px 0; border-bottom:1px dotted #bfdbfe;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding: 6px 0; border-bottom:1px dotted #bfdbfe;">
                             <span><i class="ph ph-package" style="opacity:0.7;"></i> ${item.name}</span>
-                            <strong style="color:#1e3a8a;">x${item.suggested_qty}</strong>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span style="font-size:0.8rem; color:#64748b;">Qty:</span>
+                                <input type="number" id="magic_qty_${item.product_id}" value="${item.suggested_qty}" min="0" style="width: 60px; padding: 4px 8px; border: 1px solid #bfdbfe; border-radius: 4px; color:#1e3a8a; font-weight:600; outline:none;">
+                            </div>
                         </div>
                     `).join('');
                 }
@@ -376,7 +379,11 @@
 
             let addedCount = 0;
             predictiveItems.forEach(item => {
-                const qty = parseInt(item.suggested_qty) || 1;
+                const inputEl = document.getElementById('magic_qty_' + item.product_id);
+                const qty = inputEl ? parseInt(inputEl.value) : (parseInt(item.suggested_qty) || 1);
+                
+                if (qty <= 0 || isNaN(qty)) return;
+
                 const productFormatted = {
                     id: item.product_id,
                     name: item.name,
@@ -392,6 +399,11 @@
                 }
                 addedCount++;
             });
+            
+            if (addedCount === 0) {
+                showToast('No items added. Check quantities.', 'error');
+                return;
+            }
 
             updateCartUI();
             toggleCart(); // Pop open the sidebar to show they are added
@@ -640,14 +652,62 @@
                     </div>
                 `;
 
-                return `<tr>
-                    <td><strong>${o.order_code || '#' + o.id}</strong></td>
+                return `<tr style="cursor:pointer; transition: background 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'" onclick="toggleOrderDetails(${o.id})">
+                    <td><strong>${o.order_code || '#' + o.id}</strong> <i class="ph ph-caret-down" style="color:var(--text-secondary); margin-left:8px; font-size:0.8rem;"></i></td>
                     <td>${new Date(o.order_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                     <td style="min-width: 180px;">${progressHtml}</td>
                     <td class="${dueClass}">${dueTxt}${days > 0 && ['unpaid', 'partial'].includes(status) ? `<br><small>in ${days} days</small>` : ''}</td>
                     <td>${statusBadge}</td>
+                </tr>
+                <tr id="order_details_${o.id}" style="display:none; background:#f8fafc;">
+                    <td colspan="5" style="padding: 0;">
+                        <div style="padding: 16px 24px; border-left: 3px solid var(--brand-blue);" id="order_items_${o.id}">
+                            <div style="color:var(--text-secondary); font-size:0.85rem;"><i class="ph ph-spinner ph-spin"></i> Loading items...</div>
+                        </div>
+                    </td>
                 </tr>`;
             }).join('');
+        }
+
+        async function toggleOrderDetails(orderId) {
+            const detailsRow = document.getElementById(`order_details_${orderId}`);
+            const itemsContainer = document.getElementById(`order_items_${orderId}`);
+            
+            if (detailsRow.style.display === 'none') {
+                detailsRow.style.display = 'table-row';
+                
+                // Fetch items if not already loaded
+                if (itemsContainer.innerHTML.includes('Loading items...')) {
+                    try {
+                        const res = await fetch(`${API}/api/orders/${orderId}/items`, {
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        const items = await res.json();
+                        
+                        if (items.length === 0) {
+                            itemsContainer.innerHTML = '<div style="color:var(--text-secondary); font-size:0.85rem;">No items found.</div>';
+                            return;
+                        }
+
+                        let html = '<table style="width:100%; font-size:0.85rem; margin-top:8px;">';
+                        html += '<tr style="color:var(--text-secondary); text-align:left; border-bottom:1px solid var(--border-color);"><th style="padding-bottom:8px;">Product</th><th style="padding-bottom:8px;">Qty</th><th style="padding-bottom:8px; text-align:right;">Subtotal (LKR)</th></tr>';
+                        
+                        items.forEach(item => {
+                            html += `<tr>
+                                <td style="padding: 8px 0; border-bottom:1px solid #e2e8f0;">${item.product_name}</td>
+                                <td style="padding: 8px 0; border-bottom:1px solid #e2e8f0;">${item.quantity}</td>
+                                <td style="padding: 8px 0; border-bottom:1px solid #e2e8f0; text-align:right;">${parseFloat(item.subtotal).toLocaleString(undefined, {minimumFractionDigits:2})}</td>
+                            </tr>`;
+                        });
+                        html += '</table>';
+                        itemsContainer.innerHTML = html;
+                    } catch (err) {
+                        itemsContainer.innerHTML = '<div style="color:red; font-size:0.85rem;">Failed to load items.</div>';
+                    }
+                }
+            } else {
+                detailsRow.style.display = 'none';
+            }
         }
 
         function addToCartWithQty(product) {
@@ -690,10 +750,10 @@
                 availEl.textContent = 'LKR ' + newAvailable.toLocaleString(undefined, {minimumFractionDigits:2});
                 
                 if (newAvailable < 0) {
-                    availEl.className = 'credit-value red';
+                    availEl.className = 'stat-value text-danger';
                     canCheckout = false;
                 } else {
-                    availEl.className = 'credit-value green';
+                    availEl.className = 'stat-value text-success';
                 }
             }
 
@@ -754,6 +814,7 @@
                     toggleCart();
                     showToast(`Order #${data.order_id} placed! Due in ${data.payment_due_days} days.`, 'success');
                     await loadDashboard();
+                    await loadPredictiveBasket();
                     switchTab('orders');
                 } else {
                     showToast(data.message || 'Order failed', 'error');
@@ -774,6 +835,13 @@
             document.getElementById('ordersPanel').style.display = tab === 'orders' ? 'block' : 'none';
             document.getElementById('paymentsPanel').style.display = tab === 'payments' ? 'block' : 'none';
             if(tab === 'payments') loadDeclarations();
+
+            const magicBanner = document.getElementById('magicCartBanner');
+            if (tab !== 'catalog') {
+                magicBanner.style.display = 'none';
+            } else if (predictiveItems && predictiveItems.length > 0) {
+                magicBanner.style.display = 'flex';
+            }
         }
 
         function showToast(msg, type = 'success') {

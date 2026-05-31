@@ -88,7 +88,7 @@ app.get('/api/health', (req, res) => {
 // AUTH
 // ============================================================
 app.post('/api/login', async (req, res) => {
-    const { username, password } = req.body;
+    const { username, password, role } = req.body;
     try {
         const [rows] = await pool.query('SELECT * FROM users WHERE username = ?', [username]);
         if (rows.length === 0) return res.status(401).json({ message: 'Invalid credentials' });
@@ -96,6 +96,10 @@ app.post('/api/login', async (req, res) => {
         const user = rows[0];
         let isMatch = user.password === password || await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(401).json({ message: 'Invalid credentials' });
+
+        if (role && user.role !== role) {
+            return res.status(401).json({ message: 'Account type mismatch. Please select the correct account type.' });
+        }
 
         // If retailer, fetch their retailer_id
         let retailer_id = null;
@@ -1149,7 +1153,7 @@ app.post('/api/warehouse/smart-allocate', authenticateToken, requireDistributorR
 
         // 1. Get all active pending orders for this distributor
         const [orders] = await pool.query(`
-            SELECT o.id as order_id, o.retailer_id, r.store_name, o.order_date
+            SELECT o.id as order_id, o.order_code, o.retailer_id, r.store_name, o.order_date
             FROM orders o
             JOIN retailers r ON o.retailer_id = r.id
             WHERE r.distributor_id = ? AND o.status = 'unpaid' AND o.is_fulfilled = 0
@@ -1175,6 +1179,7 @@ app.post('/api/warehouse/smart-allocate', authenticateToken, requireDistributorR
 
         let allocatedCount = 0;
         const fulfilledNames = new Set();
+        const allocatedOrders = [];
 
         // 4. Iteratively fulfill prioritised orders
         // In actual implementation, this checks inventory, but since our frontend subtracts at checkout,
@@ -1185,13 +1190,32 @@ app.post('/api/warehouse/smart-allocate', authenticateToken, requireDistributorR
                 await pool.query("UPDATE orders SET is_fulfilled = 1 WHERE id = ?", [ord.order_id]);
                 allocatedCount++;
                 fulfilledNames.add(ord.store_name);
+
+                const [orderItems] = await pool.query(
+                    `SELECT oi.quantity, p.name AS product_name
+                     FROM order_items oi
+                     JOIN products p ON oi.product_id = p.id
+                     WHERE oi.order_id = ?`,
+                    [ord.order_id]
+                );
+
+                allocatedOrders.push({
+                    store_name: ord.store_name,
+                    order_code: ord.order_code || `#${ord.order_id}`,
+                    health_score: ord.health_score,
+                    source: 'Distributor Warehouse',
+                    products: orderItems.map(item => ({
+                        name: item.product_name,
+                        quantity: item.quantity
+                    }))
+                });
             }
         }
 
         const uniqueStores = Array.from(fulfilledNames).length;
         const summary = `Allocated stock to ${allocatedCount} orders across ${uniqueStores} high-integrity retail partners. Demand reduced successfully.`;
         
-        res.json({ message: summary });
+        res.json({ message: summary, allocatedOrders });
 
     } catch (err) {
         console.error(err);

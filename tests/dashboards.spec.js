@@ -4,9 +4,10 @@ test.describe('Visual Dashboards', () => {
 
     test('TC-V01: Doughnut Chart renders for HQ', async ({ page }) => {
         await page.goto('index.html');
+        await page.selectOption('#roleSelect', 'hq');
         await page.fill('#username', 'hq_admin');
         await page.fill('#password', 'hq_admin');
-        await page.click('button[type="submit"]');
+        await page.click('#btnSignIn');
         await expect(page).toHaveURL(/.*dashboard\.html/);
 
         // Check if chart element is visible
@@ -16,9 +17,10 @@ test.describe('Visual Dashboards', () => {
 
     test('TC-V02: Scatter Plot renders for Distributor Ranking', async ({ page }) => {
         await page.goto('index.html');
+        await page.selectOption('#roleSelect', 'hq');
         await page.fill('#username', 'hq_admin');
         await page.fill('#password', 'hq_admin');
-        await page.click('button[type="submit"]');
+        await page.click('#btnSignIn');
         
         await page.click('#rankingBtn');
         await expect(page).toHaveURL(/.*distributor_ranking\.html/);
@@ -30,9 +32,10 @@ test.describe('Visual Dashboards', () => {
 
     test('TC-V03: Line Graph renders for National Exposure', async ({ page }) => {
         await page.goto('index.html');
+        await page.selectOption('#roleSelect', 'hq');
         await page.fill('#username', 'hq_admin');
         await page.fill('#password', 'hq_admin');
-        await page.click('button[type="submit"]');
+        await page.click('#btnSignIn');
         
         await page.click('#exposureBtn');
         await expect(page).toHaveURL(/.*national_exposure\.html/);
@@ -44,9 +47,10 @@ test.describe('Visual Dashboards', () => {
 
     test('TC-V04: Bar Chart renders for Inventory Health', async ({ page }) => {
         await page.goto('index.html');
+        await page.selectOption('#roleSelect', 'hq');
         await page.fill('#username', 'hq_admin');
         await page.fill('#password', 'hq_admin');
-        await page.click('button[type="submit"]');
+        await page.click('#btnSignIn');
         
         await page.click('#inventoryBtn');
         await expect(page).toHaveURL(/.*inventory_health\.html/);
@@ -58,9 +62,10 @@ test.describe('Visual Dashboards', () => {
 
     test('TC-V05: Doughnut Chart Distributor View only shows own retailers', async ({ page }) => {
         await page.goto('index.html');
+        await page.selectOption('#roleSelect', 'distributor');
         await page.fill('#username', 'distributor1');
         await page.fill('#password', 'distributor1');
-        await page.click('button[type="submit"]');
+        await page.click('#btnSignIn');
         await expect(page).toHaveURL(/.*dashboard\.html/);
 
         // HQ canvas should be hidden

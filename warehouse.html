@@ -151,6 +151,79 @@
         }
         .nav-link:hover { color: white; }
 
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .modal {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            width: 400px;
+            max-width: 90%;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+            animation: modalFadeIn 0.3s ease;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+        }
+        .modal-title {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .modal-close {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #64748b;
+            transition: color 0.2s;
+        }
+        .modal-close:hover { color: #0f172a; }
+        .modal-body {
+            padding: 24px;
+            color: #475569;
+            line-height: 1.5;
+            font-size: 1rem;
+        }
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #e2e8f0;
+            text-align: right;
+            background: #f8fafc;
+        }
+        .btn-primary {
+            background-color: var(--brand-blue);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-primary:hover { background-color: #006b9d; }
+
     </style>
 </head>
 <body>
@@ -225,6 +298,22 @@
     <!-- Toast Notification -->
     <div class="toast" id="toast" style="background: #10b981; color: white; position: fixed; bottom: 20px; right: 20px; padding: 12px 24px; border-radius: 8px; font-weight: 500; display: none; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.3);"></div>
 
+    <!-- Result Modal -->
+    <div class="modal-overlay" id="resultModalOverlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title"><i class="ph ph-magic-wand" style="color: var(--brand-blue);"></i> Allocation Complete</div>
+                <button class="modal-close" onclick="closeModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <div class="modal-body" id="resultModalBody">
+                <!-- Result message will be injected here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const API = 'http://localhost:5000';
         const token = localStorage.getItem('token');
@@ -236,6 +325,10 @@
             t.textContent = msg;
             t.style.display = 'block';
             setTimeout(() => t.style.display = 'none', 4000);
+        }
+
+        function closeModal() {
+            document.getElementById('resultModalOverlay').style.display = 'none';
         }
 
         function logout() {
@@ -344,14 +437,54 @@
                 });
                 const data = await res.json();
                 
-                showToast(data.message);
+                // Show modal with the result message and list of allocated orders
+                let bodyHtml = `<p style="margin-bottom:16px; font-weight:500; color:#475569;">${data.message}</p>`;
+                if (data.allocatedOrders && data.allocatedOrders.length > 0) {
+                    bodyHtml += `
+                        <div style="border-top:1px solid #e2e8f0; padding-top:16px; margin-top:16px;">
+                            <h4 style="font-size:0.9rem; font-weight:600; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                                <i class="ph ph-check-square-offset" style="color:#10b981;"></i> Allocated Orders
+                            </h4>
+                            <div style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right:4px;">
+                                ${data.allocatedOrders.map(ord => `
+                                    <div style="display:flex; justify-content:space-between; align-items:flex-start; background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0; font-size:0.85rem; gap:10px;">
+                                        <div style="min-width:0; flex:1;">
+                                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                                                <div>
+                                                    <strong style="color:#0f172a;">${ord.store_name}</strong>
+                                                    <span style="color:#64748b; font-size:0.75rem; margin-left:6px;">(${ord.order_code})</span>
+                                                </div>
+                                                <span style="background:rgba(59,130,246,0.1); color:#2563eb; font-weight:600; font-size:0.75rem; padding:2px 8px; border-radius:4px; border:1px solid rgba(59,130,246,0.2);">
+                                                    Source: ${ord.source}
+                                                </span>
+                                            </div>
+                                            <div style="margin-top:10px; display:grid; gap:4px;">
+                                                ${ord.products.map(product => `
+                                                    <div style="display:flex; justify-content:space-between; gap:12px; color:#334155;">
+                                                        <span>${product.quantity}× ${product.name}</span>
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                        <span style="background:rgba(16,185,129,0.1); color:#10b981; font-weight:600; font-size:0.75rem; padding:6px 10px; border-radius:999px; border:1px solid rgba(16,185,129,0.2);">
+                                            Health: ${ord.health_score}
+                                        </span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('resultModalBody').innerHTML = bodyHtml;
+                document.getElementById('resultModalOverlay').style.display = 'flex';
                 
                 // Reload data to reflect changes
                 setTimeout(() => {
                     loadWarehouseData();
                     btn.innerHTML = originalHTML;
                     btn.disabled = false;
-                }, 1500);
+                }, 1000);
 
             } catch (err) {
                 alert("Failed to allocate stock.");

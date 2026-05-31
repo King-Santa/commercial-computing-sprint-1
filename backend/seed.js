@@ -49,14 +49,16 @@ CREATE TABLE IF NOT EXISTS credit_requests (
 INSERT IGNORE INTO users (id, username, password, role) VALUES
 (1, 'hq_admin', '$2a$10$/s/LIYgqnWOmVgZazpOkFeJ5FCu6yK8ONFnhCSSmKWllUhf5wHOga', 'hq');
 
--- Insert 6 Distributors
+-- Insert 6 Distributors & 2 Sri Lankan Distributors
 INSERT IGNORE INTO users (id, username, password, role) VALUES 
 (2, 'distributor1', 'distributor1', 'distributor'),
 (3, 'distributor2', 'distributor2', 'distributor'),
 (4, 'distributor3', 'distributor3', 'distributor'),
 (5, 'distributor4', 'distributor4', 'distributor'),
 (6, 'distributor5', 'distributor5', 'distributor'),
-(7, 'distributor6', 'distributor6', 'distributor');
+(7, 'distributor6', 'distributor6', 'distributor'),
+(8, 'PereraD', 'PereraD', 'distributor'),
+(9, 'FernandoD', 'FernandoD', 'distributor');
 `;
 
 let retailerId = 1;

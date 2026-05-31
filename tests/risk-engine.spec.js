@@ -4,9 +4,10 @@ test.describe('AI Risk Scoring Engine', () => {
     test.beforeEach(async ({ page }) => {
         // Login as HQ to see all retailers
         await page.goto('index.html');
+        await page.selectOption('#roleSelect', 'hq');
         await page.fill('#username', 'hq_admin');
         await page.fill('#password', 'hq_admin');
-        await page.click('button[type="submit"]');
+        await page.click('#btnSignIn');
         await expect(page).toHaveURL(/.*dashboard\.html/);
         // Wait for the table to populate
         await page.waitForSelector('#retailersTable tr td');
